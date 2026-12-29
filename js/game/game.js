@@ -156,6 +156,9 @@
       const progress = this._loadProgress();
       this.unlockedLevel = progress.unlockedLevel;
       this.completedLevels = new Set(progress.completedLevels);
+      this.highScores = progress.highScores || {};
+      this.levelStars = progress.levelStars || {};
+      this.achievements = new Set(progress.achievements || []);
       this.selectedLevelIndex = 0;
 
       // User preferences (persisted in localStorage)
@@ -220,7 +223,13 @@
     }
 
     _loadProgress() {
-      const defaults = { unlockedLevel: 0, completedLevels: [] };
+      const defaults = {
+        unlockedLevel: 0,
+        completedLevels: [],
+        highScores: {},
+        levelStars: {},
+        achievements: [],
+      };
       try {
         const raw = window.localStorage.getItem('stromShelter.progress');
         if (!raw) return defaults;
@@ -228,6 +237,9 @@
         return {
           unlockedLevel: Math.max(0, Math.min(this.levels.length - 1, Number(parsed.unlockedLevel) || 0)),
           completedLevels: Array.isArray(parsed.completedLevels) ? parsed.completedLevels : [],
+          highScores: parsed.highScores && typeof parsed.highScores === 'object' ? parsed.highScores : {},
+          levelStars: parsed.levelStars && typeof parsed.levelStars === 'object' ? parsed.levelStars : {},
+          achievements: Array.isArray(parsed.achievements) ? parsed.achievements : [],
         };
       } catch (_err) {
         return defaults;
@@ -241,6 +253,9 @@
           JSON.stringify({
             unlockedLevel: this.unlockedLevel,
             completedLevels: Array.from(this.completedLevels),
+            highScores: this.highScores,
+            levelStars: this.levelStars,
+            achievements: Array.from(this.achievements),
           })
         );
       } catch (_err) {
@@ -265,6 +280,9 @@
 
         const statusClass = isCompleted ? 'completed' : isUnlocked ? 'unlocked' : 'locked';
         const statusText = isCompleted ? 'Completed' : isUnlocked ? 'Unlocked' : 'Locked';
+        const bestScore = this.highScores[lvl.id] || 0;
+        const starsEarned = this.levelStars[lvl.id] || 0;
+        const starText = '★'.repeat(starsEarned) + '☆'.repeat(3 - starsEarned);
 
         card.innerHTML = `
           <div class="level-card-head">
@@ -276,9 +294,9 @@
           </div>
           <p class="level-desc">${lvl.description}</p>
           <div class="level-meta">
+            <span>${starText}</span>
+            <span>Best ${bestScore}</span>
             <span>Goal ${this._formatTime(lvl.targetSeconds)}</span>
-            <span>Integrity ${lvl.startingIntegrity}%</span>
-            <span>${lvl.crates.length} Crates</span>
           </div>
         `;
 
@@ -1145,6 +1163,18 @@
             return;
           }
           this.completedLevels.add(currentLvl.id);
+          const stars =
+            this.shelter.integrity >= 80 && builtCount >= 2
+              ? 3
+              : this.shelter.integrity >= 60 || builtCount >= 1
+                ? 2
+                : 1;
+          this.levelStars[currentLvl.id] = Math.max(this.levelStars[currentLvl.id] || 0, stars);
+          this.highScores[currentLvl.id] = Math.max(this.highScores[currentLvl.id] || 0, this.score);
+          if (currentLvl.id === 0) this.achievements.add('first_shelter');
+          if (builtCount === this.buildComponents.length) this.achievements.add('master_builder');
+          if (this.completedLevels.size >= this.levels.length) this.achievements.add('storm_survivor');
+
           const hasNext = currentLvl.id + 1 < this.levels.length;
           if (hasNext && this.unlockedLevel < currentLvl.id + 1) {
             this.unlockedLevel = currentLvl.id + 1;
@@ -1156,9 +1186,10 @@
             this.ui.victoryTitle.textContent = `${currentLvl.name} Complete!`;
           }
           if (this.ui.victorySummary) {
+            const starStr = '★'.repeat(stars) + '☆'.repeat(3 - stars);
             this.ui.victorySummary.textContent = hasNext
-              ? `You survived ${this._formatTime(currentLvl.targetSeconds)}. Level ${currentLvl.id + 2} (${this.levels[currentLvl.id + 1].name}) is now unlocked!`
-              : `You weathered the final storm (${this._formatTime(currentLvl.targetSeconds)}) and conquered Strom Shelter!`;
+              ? `${starStr} • Score ${this.score} • Best ${this.highScores[currentLvl.id]}. Level ${currentLvl.id + 2} (${this.levels[currentLvl.id + 1].name}) is now unlocked!`
+              : `${starStr} • Final Score ${this.score}. You conquered all 6 levels of Strom Shelter!`;
           }
           if (this.ui.btnVictoryNext) {
             this.ui.btnVictoryNext.classList.toggle('hidden', !hasNext);
