@@ -26,6 +26,7 @@
       this.crates = [];
       this.resources = [];
       this.switches = [];
+      this.hazards = [];
       this.popups = [];
       this.elapsedTime = 0;
       this.score = 0;
@@ -112,10 +113,13 @@
           name: 'Crag Watch',
           difficulty: 'Medium',
           badgeClass: 'medium',
-          description: 'Sweeping crosswinds batter the roof with frequent lightning strikes.',
+          description: 'Charging winds, damaged tree hazards, locked eastern zone, and tight 4-item bag limit.',
           targetSeconds: 60,
           baseIntensity: 0.68,
+          windScale: 1.5,
           startingIntegrity: 82,
+          bagLimit: 4,
+          minBuilt: 1,
           crates: [300, 710, 1580, 1900, 2160],
         },
         {
@@ -492,6 +496,12 @@
       this.player.inventoryCapacity = lvl.bagLimit || 8;
       this.switches = lvl.id >= 1
         ? [{ id: 0, x: 1410, gateX: 1510, activated: false, label: 'Flip Gate Switch' }]
+        : [];
+      this.hazards = lvl.id >= 3
+        ? [
+            { x: 560, radius: 52, dps: 12 },
+            { x: 1720, radius: 56, dps: 14 },
+          ]
         : [];
       this._spawnCrates();
       this.camera.focusImmediate(this.player.x, this.renderer.viewportWidth);
@@ -1016,6 +1026,15 @@
           this.audio,
           obstacles
         );
+
+        // Environmental hazard damage (damaged trees / storm pockets on Level 4+)
+        if (!this.player.insideShelter) {
+          for (const hz of this.hazards) {
+            if (Math.abs(this.player.x - hz.x) < hz.radius) {
+              this.player.warmth = Math.max(0, this.player.warmth - hz.dps * dt);
+            }
+          }
+        }
         const protection = this.buildComponents
           .filter((c) => c.built)
           .reduce((sum, c) => sum + (c.protectionBonus || 0), 0);
@@ -1143,6 +1162,7 @@
         crates: this.crates,
         resources: this.resources,
         switches: this.switches,
+        hazards: this.hazards,
         popups: this.popups,
         particles: this.particles,
         elapsedTime: this.elapsedTime,

@@ -105,7 +105,7 @@
       const ctx = this.ctx;
       const vw = this.viewportWidth;
       const vh = this.viewportHeight;
-      const { camera, weather, shelter, player, crates, resources, switches, popups, particles, elapsedTime } = scene;
+      const { camera, weather, shelter, player, crates, resources, switches, hazards, popups, particles, elapsedTime } = scene;
       const groundScreenY = Math.round(vh * 0.78);
       const worldOffsetY = groundScreenY - ns.Config.WORLD.groundY;
 
@@ -162,6 +162,11 @@
       if (switches) {
         for (const sw of switches) {
           this._drawSwitchAndGate(ctx, sw, elapsedTime);
+        }
+      }
+      if (hazards) {
+        for (const hz of hazards) {
+          this._drawHazard(ctx, hz, elapsedTime);
         }
       }
 
@@ -459,6 +464,41 @@
       ctx.quadraticCurveTo(cx + lean * 0.7, groundY - 18 * flicker, cx + 5, groundY - 4);
       ctx.closePath();
       ctx.fill();
+    }
+
+    _drawHazard(ctx, hz, time) {
+      const groundY = ns.Config.WORLD.groundY;
+      const pulse = 0.55 + Math.sin(time * 5.2 + hz.x) * 0.35;
+
+      // Ground warning zone beneath damaged tree / storm pocket
+      const glow = ctx.createRadialGradient(hz.x, groundY - 4, 6, hz.x, groundY - 4, hz.radius);
+      glow.addColorStop(0, `rgba(228, 92, 92, ${(0.38 * pulse).toFixed(2)})`);
+      glow.addColorStop(0.7, `rgba(228, 92, 92, ${(0.12 * pulse).toFixed(2)})`);
+      glow.addColorStop(1, 'rgba(228, 92, 92, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.ellipse(hz.x, groundY, hz.radius, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tilted damaged tree trunk silhouette
+      ctx.save();
+      ctx.strokeStyle = '#3b2c25';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(hz.x - 6, groundY + 2);
+      ctx.lineTo(hz.x + 14, groundY - 58);
+      ctx.stroke();
+
+      // Warning marker triangle
+      ctx.fillStyle = `rgba(255, 130, 110, ${(0.75 * pulse).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.moveTo(hz.x, groundY - 76);
+      ctx.lineTo(hz.x - 8, groundY - 62);
+      ctx.lineTo(hz.x + 8, groundY - 62);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
     }
 
     _drawSwitchAndGate(ctx, sw, time) {
