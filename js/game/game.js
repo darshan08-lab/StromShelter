@@ -27,6 +27,9 @@
       this.resources = [];
       this.popups = [];
       this.elapsedTime = 0;
+      this.score = 0;
+      this.gatherScore = 0;
+      this.buildScore = 0;
 
       // Constructible shelter components (each material combo provides a protection level)
       this.buildComponents = [
@@ -464,6 +467,9 @@
     _resetRun() {
       const lvl = this._getCurrentLevel();
       this.elapsedTime = 0;
+      this.score = 0;
+      this.gatherScore = 0;
+      this.buildScore = 0;
       this.popups = [];
       this.particles.clear();
       this.buildComponents.forEach((c) => {
@@ -512,6 +518,7 @@
 
       Object.entries(comp.cost).forEach(([type, qty]) => this._consumeMaterial(type, qty));
       comp.built = true;
+      this.buildScore += 150;
       this.shelter.repair(comp.integrityBonus);
       this.audio.playDoor(true);
       this.particles.emitBurst(this.shelter.x, ns.Config.WORLD.groundY - 75, 22, '#6ad99b');
@@ -814,6 +821,7 @@
 
       if (interactable.type === 'crate') {
         interactable.target.collected = true;
+        this.gatherScore += 50;
         const { storedInOverflow } = this.player.addItem('supplies', 1);
         this.audio.playPickup();
         this.particles.emitBurst(interactable.target.x, ns.Config.WORLD.groundY - 20, 16, '#ffd275');
@@ -835,6 +843,7 @@
       if (interactable.type === 'resource') {
         const res = interactable.target;
         res.collected = true;
+        this.gatherScore += 25;
         const { storedInOverflow } = this.player.addItem(res.type, 1);
         this.audio.playPickup();
         const meta = {
@@ -1096,6 +1105,15 @@
       if (this.ui.stormLabel) this.ui.stormLabel.textContent = this.weather.getSeverityLabel();
       if (this.ui.stormDot) {
         this.ui.stormDot.classList.toggle('severe', this.weather.intensity >= 0.72);
+      }
+      if (this.ui.hudLevel) {
+        const lvl = this._getCurrentLevel();
+        this.ui.hudLevel.textContent = `Lv ${lvl.id + 1}`;
+      }
+      if (this.ui.hudScore) {
+        const survivalPts = Math.floor(this.elapsedTime * 10);
+        this.score = this.gatherScore + this.buildScore + survivalPts;
+        this.ui.hudScore.textContent = `Score ${this.score}`;
       }
       if (this.ui.hudTime) {
         const lvl = this._getCurrentLevel();

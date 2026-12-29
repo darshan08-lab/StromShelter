@@ -107,6 +107,16 @@
   color: var(--text-muted);
 }
 
+.hud-level {
+  color: var(--accent-storm);
+  font-weight: 700;
+}
+
+.hud-score {
+  color: var(--accent-amber);
+  font-weight: 700;
+}
+
 .resource-strip {
   display: inline-flex;
   align-items: center;

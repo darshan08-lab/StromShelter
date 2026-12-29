@@ -34,6 +34,8 @@
       inventoryGrid: byId('inventory-grid'),
       btnInvDeposit: byId('btn-inv-deposit'),
       btnInvClose: byId('btn-inv-close'),
+      hudLevel: byId('hud-level'),
+      hudScore: byId('hud-score'),
       stormLabel: byId('storm-label'),
       stormDot: byId('storm-dot'),
       hudTime: byId('hud-time'),
