@@ -27,6 +27,8 @@
       this.resources = [];
       this.switches = [];
       this.hazards = [];
+      this.projectiles = [];
+      this._projectileTimer = 2.2;
       this.popups = [];
       this.elapsedTime = 0;
       this.score = 0;
@@ -490,6 +492,8 @@
       this.tutorialStep = 0;
       this.tutorialDismissed = false;
       this.popups = [];
+      this.projectiles = [];
+      this._projectileTimer = 2.0;
       this.particles.clear();
       this.buildComponents.forEach((c) => {
         c.built = false;
@@ -1047,6 +1051,67 @@
             }
           }
         }
+
+        // Dynamic falling branches (Level 3+) & flying wind debris (Level 4+)
+        const lvlId = this._getCurrentLevel().id;
+        if (lvlId >= 2) {
+          this._projectileTimer -= dt;
+          if (this._projectileTimer <= 0) {
+            const interval = Math.max(1.1, 3.2 - lvlId * 0.35);
+            this._projectileTimer = interval + Math.random() * 1.2;
+            const isDebris = lvlId >= 3 && Math.random() < 0.5;
+            if (isDebris) {
+              const dir = this.weather.wind < 0 ? -1 : 1;
+              this.projectiles.push({
+                type: 'debris',
+                x: dir < 0 ? this.camera.x + this.renderer.viewportWidth + 30 : this.camera.x - 30,
+                y: ns.Config.WORLD.groundY - (26 + Math.random() * 44),
+                vx: dir * (210 + lvlId * 28),
+                vy: (Math.random() - 0.5) * 20,
+                angle: 0,
+                spin: dir * 6,
+                damage: 8 + lvlId,
+              });
+            } else {
+              this.projectiles.push({
+                type: 'branch',
+                x: this.player.x + (Math.random() - 0.5) * 340,
+                y: ns.Config.WORLD.groundY - 260,
+                vx: this.weather.wind * 0.25,
+                vy: 150 + lvlId * 22,
+                angle: Math.random() * Math.PI,
+                spin: (Math.random() - 0.5) * 5,
+                damage: 10 + lvlId,
+              });
+            }
+          }
+        }
+
+        for (let i = this.projectiles.length - 1; i >= 0; i -= 1) {
+          const p = this.projectiles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.angle += p.spin * dt;
+
+          // Collision with player outside shelter
+          if (
+            !this.player.insideShelter &&
+            Math.abs(p.x - this.player.x) < 26 &&
+            p.y > this.player.y - this.player.height &&
+            p.y < this.player.y
+          ) {
+            this.player.warmth = Math.max(0, this.player.warmth - p.damage);
+            if (this.settings.screenShake) this.camera.shake(6, 0.22);
+            this.particles.emitBurst(p.x, p.y, 10, '#ff857a');
+            this._spawnPopup(p.x, p.y - 12, `-${p.damage} ${p.type === 'branch' ? 'Branch' : 'Debris'}`, '#ff857a');
+            this.projectiles.splice(i, 1);
+            continue;
+          }
+
+          if (p.y > ns.Config.WORLD.groundY + 12 || p.x < -80 || p.x > ns.Config.WORLD.width + 80) {
+            this.projectiles.splice(i, 1);
+          }
+        }
         const protection = this.buildComponents
           .filter((c) => c.built)
           .reduce((sum, c) => sum + (c.protectionBonus || 0), 0);
@@ -1175,6 +1240,7 @@
         resources: this.resources,
         switches: this.switches,
         hazards: this.hazards,
+        projectiles: this.projectiles,
         popups: this.popups,
         particles: this.particles,
         elapsedTime: this.elapsedTime,

@@ -105,7 +105,7 @@
       const ctx = this.ctx;
       const vw = this.viewportWidth;
       const vh = this.viewportHeight;
-      const { camera, weather, shelter, player, crates, resources, switches, hazards, popups, particles, elapsedTime } = scene;
+      const { camera, weather, shelter, player, crates, resources, switches, hazards, projectiles, popups, particles, elapsedTime } = scene;
       const groundScreenY = Math.round(vh * 0.78);
       const worldOffsetY = groundScreenY - ns.Config.WORLD.groundY;
 
@@ -177,6 +177,11 @@
 
       // 10. Pooled particles (chimney embers, rain splashes, sparks)
       particles.draw(ctx);
+
+      // 10a. Falling branches & flying wind debris
+      if (projectiles) {
+        this._drawProjectiles(ctx, projectiles);
+      }
 
       // 10b. Floating collection popups (+1 Wood, +1 Stone, etc.)
       if (popups) {
@@ -464,6 +469,32 @@
       ctx.quadraticCurveTo(cx + lean * 0.7, groundY - 18 * flicker, cx + 5, groundY - 4);
       ctx.closePath();
       ctx.fill();
+    }
+
+    _drawProjectiles(ctx, projectiles) {
+      ctx.save();
+      for (const proj of projectiles) {
+        ctx.save();
+        ctx.translate(proj.x, proj.y);
+        ctx.rotate(proj.angle || 0);
+        if (proj.type === 'branch') {
+          ctx.strokeStyle = '#6e4c30';
+          ctx.lineWidth = 4.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-14, 0);
+          ctx.lineTo(14, 0);
+          ctx.moveTo(2, 0);
+          ctx.lineTo(9, -7);
+          ctx.stroke();
+        } else {
+          // Flying debris splinter
+          ctx.fillStyle = '#9aa8b8';
+          ctx.fillRect(-9, -3, 18, 6);
+        }
+        ctx.restore();
+      }
+      ctx.restore();
     }
 
     _drawHazard(ctx, hz, time) {
