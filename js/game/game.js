@@ -29,6 +29,35 @@
       this._toastTimer = 0;
       this._hudSyncTimer = 0;
 
+      // Playable storm zones for Level Selection
+      this.levels = [
+        {
+          id: 0,
+          name: 'Outer Ridge',
+          baseIntensity: 0.42,
+          startingIntegrity: 100,
+          crates: [360, 620, 860, 1520, 1790, 2060],
+        },
+        {
+          id: 1,
+          name: 'Hollow Pines',
+          baseIntensity: 0.62,
+          startingIntegrity: 85,
+          crates: [320, 740, 1560, 1860, 2140],
+        },
+        {
+          id: 2,
+          name: 'Eye of the Tempest',
+          baseIntensity: 0.82,
+          startingIntegrity: 70,
+          crates: [280, 790, 1620, 2120],
+        },
+      ];
+      this.selectedLevelIndex = 0;
+
+      // User preferences (persisted in localStorage)
+      this.settings = this._loadSettings();
+
       this.loop = new ns.GameLoop({
         update: (dt) => this.update(dt),
         render: () => this.render(),
@@ -37,16 +66,103 @@
       });
 
       this.weather.onLightning = (strength) => {
-        this.camera.shake(6 * strength, 0.36);
+        if (this.settings.screenShake) {
+          this.camera.shake(6 * strength, 0.36);
+        }
         this.audio.playThunder(strength);
       };
 
       this.state.onChange((next) => this._syncOverlays(next));
     }
 
+    _loadSettings() {
+      const defaults = { audioEnabled: true, screenShake: true, rainDensity: 1 };
+      try {
+        const raw = window.localStorage.getItem('stromShelter.settings');
+        if (!raw) return defaults;
+        return { ...defaults, ...JSON.parse(raw) };
+      } catch (_err) {
+        return defaults;
+      }
+    }
+
+    _saveSettings() {
+      try {
+        window.localStorage.setItem('stromShelter.settings', JSON.stringify(this.settings));
+      } catch (_err) {
+        // Ignore storage errors in restricted environments
+      }
+    }
+
+    _applySettings() {
+      this.audio.muted = !this.settings.audioEnabled;
+      if (this.audio.masterGain && this.audio.ctx) {
+        this.audio.masterGain.gain.setTargetAtTime(
+          this.audio.muted ? 0 : 0.72,
+          this.audio.ctx.currentTime,
+          0.04
+        );
+      }
+      if (this.ui.muteLabel) {
+        this.ui.muteLabel.textContent = this.audio.muted ? 'SFX Off' : 'SFX On';
+      }
+      if (this.ui.settingAudio) this.ui.settingAudio.checked = this.settings.audioEnabled;
+      if (this.ui.settingShake) this.ui.settingShake.checked = this.settings.screenShake;
+      if (this.ui.settingRain) this.ui.settingRain.value = String(this.settings.rainDensity);
+      this.weather.densityScale = this.settings.rainDensity;
+    }
+
+    _getCurrentLevel() {
+      return this.levels[this.selectedLevelIndex] || this.levels[0];
+    }
+
+    selectLevel(index) {
+      const clamped = Math.max(0, Math.min(this.levels.length - 1, Number(index) || 0));
+      this.selectedLevelIndex = clamped;
+      const lvl = this._getCurrentLevel();
+      if (this.ui.menuLevelName) this.ui.menuLevelName.textContent = lvl.name;
+      document.querySelectorAll('.level-card').forEach((card) => {
+        card.classList.toggle('selected', Number(card.getAttribute('data-level')) === clamped);
+      });
+    }
+
+    openModal(modalEl) {
+      this.audio.unlock();
+      this.audio.playClick();
+      this.closeModals();
+      if (modalEl) modalEl.classList.remove('hidden');
+      if (this.ui.overlayMenu) this.ui.overlayMenu.classList.add('hidden');
+    }
+
+    closeModals() {
+      [this.ui.overlayLevels, this.ui.overlayHowTo, this.ui.overlaySettings, this.ui.overlayExit].forEach(
+        (el) => {
+          if (el) el.classList.add('hidden');
+        }
+      );
+      if (this.state.is(ns.Config.STATES.MENU) && this.ui.overlayMenu) {
+        this.ui.overlayMenu.classList.remove('hidden');
+      }
+    }
+
+    exitGame() {
+      this.audio.unlock();
+      this.audio.playClick();
+      this.closeModals();
+      if (this.ui.overlayMenu) this.ui.overlayMenu.classList.add('hidden');
+      if (this.ui.overlayExit) this.ui.overlayExit.classList.remove('hidden');
+      try {
+        window.close();
+      } catch (_err) {
+        // Browsers block closing tabs not opened via script; exit overlay handles it cleanly
+      }
+    }
+
     async init() {
       this.input.attach();
       this._bindUIEvents();
+      this._applySettings();
+      this.selectLevel(this.selectedLevelIndex);
       this._spawnCrates();
       this.camera.focusImmediate(this.shelter.x, this.renderer.viewportWidth);
 
@@ -65,7 +181,7 @@
     }
 
     _spawnCrates() {
-      const positions = [360, 620, 860, 1520, 1790, 2060];
+      const positions = this._getCurrentLevel().crates;
       this.crates = positions.map((x, idx) => ({
         id: idx,
         x,
@@ -111,11 +227,11 @@
     toggleMute() {
       this.audio.unlock();
       const muted = this.audio.toggleMute();
+      this.settings.audioEnabled = !muted;
+      this._saveSettings();
+      if (this.ui.settingAudio) this.ui.settingAudio.checked = !muted;
       const label = muted ? 'SFX Off' : 'SFX On';
       if (this.ui.muteLabel) this.ui.muteLabel.textContent = label;
-      if (this.ui.btnMenuAudio) {
-        this.ui.btnMenuAudio.textContent = muted ? 'Audio: Off' : 'Audio: On';
-      }
       this.showToast(muted ? 'Audio muted' : 'Audio enabled');
     }
 
@@ -134,10 +250,13 @@
     }
 
     _resetRun() {
+      const lvl = this._getCurrentLevel();
       this.elapsedTime = 0;
       this.particles.clear();
       this.weather.reset();
+      this.weather.intensity = lvl.baseIntensity;
       this.shelter.reset();
+      this.shelter.integrity = lvl.startingIntegrity;
       this.player.reset();
       this._spawnCrates();
       this.camera.focusImmediate(this.player.x, this.renderer.viewportWidth);
@@ -149,7 +268,64 @@
       };
 
       on(this.ui.btnPlay, 'click', () => this.startGame());
-      on(this.ui.btnMenuAudio, 'click', () => this.toggleMute());
+      on(this.ui.btnLevels, 'click', () => this.openModal(this.ui.overlayLevels));
+      on(this.ui.btnHowTo, 'click', () => this.openModal(this.ui.overlayHowTo));
+      on(this.ui.btnSettings, 'click', () => this.openModal(this.ui.overlaySettings));
+      on(this.ui.btnExit, 'click', () => this.exitGame());
+
+      on(this.ui.btnLevelsBack, 'click', () => {
+        this.audio.playClick();
+        this.closeModals();
+      });
+      on(this.ui.btnLevelsPlay, 'click', () => {
+        this.closeModals();
+        this.startGame();
+      });
+      document.querySelectorAll('.level-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          this.audio.unlock();
+          this.audio.playClick();
+          this.selectLevel(card.getAttribute('data-level'));
+        });
+      });
+
+      on(this.ui.btnHowToBack, 'click', () => {
+        this.audio.playClick();
+        this.closeModals();
+      });
+
+      on(this.ui.settingAudio, 'change', () => {
+        this.audio.unlock();
+        this.settings.audioEnabled = this.ui.settingAudio.checked;
+        this._applySettings();
+        this._saveSettings();
+      });
+      on(this.ui.settingShake, 'change', () => {
+        this.settings.screenShake = this.ui.settingShake.checked;
+        this._saveSettings();
+      });
+      on(this.ui.settingRain, 'change', () => {
+        this.settings.rainDensity = parseFloat(this.ui.settingRain.value) || 1;
+        this._applySettings();
+        this._saveSettings();
+      });
+      on(this.ui.btnSettingsReset, 'click', () => {
+        this.audio.playClick();
+        this.settings = { audioEnabled: true, screenShake: true, rainDensity: 1 };
+        this._applySettings();
+        this._saveSettings();
+        this.showToast('Settings reset to defaults');
+      });
+      on(this.ui.btnSettingsBack, 'click', () => {
+        this.audio.playClick();
+        this.closeModals();
+      });
+
+      on(this.ui.btnExitReturn, 'click', () => {
+        this.audio.playClick();
+        this.closeModals();
+      });
+
       on(this.ui.btnMute, 'click', () => this.toggleMute());
       on(this.ui.btnDebug, 'click', () => this.toggleDebug());
       on(this.ui.btnPause, 'click', () => this.togglePause());

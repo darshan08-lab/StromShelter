@@ -9,6 +9,7 @@
     constructor(config = ns.Config.WEATHER) {
       this.config = config;
       this.intensity = config.baseIntensity;
+      this.densityScale = 1;
       this.wind = -150;
       this.targetWind = -160;
       this._windTimer = 0;
@@ -155,7 +156,10 @@
     }
 
     drawRain(ctx, viewportWidth, viewportHeight) {
-      const activeCount = Math.floor(this.config.maxRainDrops * (0.42 + this.intensity * 0.58));
+      const density = this.densityScale !== undefined ? this.densityScale : 1;
+      const activeCount = Math.floor(
+        this.config.maxRainDrops * (0.42 + this.intensity * 0.58) * density
+      );
       const slantX = this.wind * 0.042;
 
       ctx.save();
