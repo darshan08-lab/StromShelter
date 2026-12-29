@@ -892,18 +892,32 @@
         }
       }
 
+      // Pick the closest crate or resource pickup so nearby items never shadow each other
+      let nearest = null;
+      let nearestDist = Infinity;
+
       for (const crate of this.crates) {
-        if (!crate.collected && Math.abs(this.player.x - crate.x) < 58) {
-          return { type: 'crate', target: crate, label: 'Collect Supplies' };
+        if (!crate.collected) {
+          const d = Math.abs(this.player.x - crate.x);
+          if (d < 58 && d < nearestDist) {
+            nearestDist = d;
+            nearest = { type: 'crate', target: crate, label: 'Collect Supplies' };
+          }
         }
       }
 
       for (const res of this.resources) {
-        if (!res.collected && Math.abs(this.player.x - res.x) < 54) {
-          const names = { wood: 'Wood', stone: 'Stone', leaves: 'Leaves' };
-          return { type: 'resource', target: res, label: `Gather ${names[res.type] || 'Material'}` };
+        if (!res.collected) {
+          const d = Math.abs(this.player.x - res.x);
+          if (d < 54 && d < nearestDist) {
+            nearestDist = d;
+            const names = { wood: 'Wood', stone: 'Stone', leaves: 'Leaves' };
+            nearest = { type: 'resource', target: res, label: `Gather ${names[res.type] || 'Material'}` };
+          }
         }
       }
+
+      if (nearest) return nearest;
 
       if (this.shelter.isPlayerAtDoor(this.player.x)) {
         if (this.player.supplies > 0 && this.shelter.integrity < this.shelter.maxIntegrity) {
