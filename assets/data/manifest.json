@@ -1,0 +1,25 @@
+{
+  "name": "Strom Shelter",
+  "version": "0.1.0",
+  "sprites": {
+    "player": {
+      "src": "assets/sprites/player.svg",
+      "width": 64,
+      "height": 96
+    },
+    "shelter": {
+      "src": "assets/sprites/shelter.svg",
+      "width": 280,
+      "height": 190
+    },
+    "crate": {
+      "src": "assets/sprites/crate.svg",
+      "width": 48,
+      "height": 48
+    }
+  },
+  "images": {
+    "favicon": "assets/images/favicon.svg"
+  },
+  "sounds": {}
+}

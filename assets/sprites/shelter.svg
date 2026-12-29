@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="280" height="190" viewBox="0 0 280 190">
+  <!-- Antenna / lightning rod on right -->
+  <line x1="226" y1="6" x2="226" y2="54" stroke="#536273" stroke-width="3" />
+  <circle cx="226" cy="6" r="3.5" fill="#ff9e4a" />
+  <line x1="216" y1="22" x2="236" y2="22" stroke="#536273" stroke-width="2" />
+  <line x1="220" y1="30" x2="232" y2="30" stroke="#536273" stroke-width="1.5" />
+
+  <!-- Chimney -->
+  <rect x="64" y="28" width="28" height="44" fill="#3a414c" stroke="#1f242c" stroke-width="2" />
+  <rect x="59" y="24" width="38" height="8" rx="1.5" fill="#4b5462" stroke="#1f242c" stroke-width="2" />
+  <rect x="68" y="37" width="8" height="5" fill="#2a3038" />
+  <rect x="79" y="47" width="9" height="5" fill="#2a3038" />
+
+  <!-- Main stone foundation -->
+  <rect x="26" y="164" width="228" height="22" rx="2" fill="#313742" stroke="#1a1f27" stroke-width="2" />
+  <line x1="26" y1="175" x2="254" y2="175" stroke="#222730" stroke-width="1.5" />
+  <line x1="68" y1="164" x2="68" y2="175" stroke="#222730" stroke-width="1.5" />
+  <line x1="122" y1="164" x2="122" y2="186" stroke="#222730" stroke-width="1.5" />
+  <line x1="184" y1="164" x2="184" y2="175" stroke="#222730" stroke-width="1.5" />
+  <line x1="216" y1="175" x2="216" y2="186" stroke="#222730" stroke-width="1.5" />
+
+  <!-- Shelter timber & reinforced walls -->
+  <rect x="34" y="84" width="212" height="82" fill="#3d332d" stroke="#1c1714" stroke-width="2.5" />
+  <!-- Horizontal timber planking -->
+  <g stroke="#29211c" stroke-width="1.6">
+    <line x1="34" y1="98" x2="246" y2="98" />
+    <line x1="34" y1="112" x2="246" y2="112" />
+    <line x1="34" y1="126" x2="246" y2="126" />
+    <line x1="34" y1="140" x2="246" y2="140" />
+    <line x1="34" y1="154" x2="246" y2="154" />
+  </g>
+  <!-- Steel corner reinforcements -->
+  <rect x="34" y="84" width="12" height="82" fill="#3b4552" stroke="#1e242c" stroke-width="1.5" />
+  <rect x="234" y="84" width="12" height="82" fill="#3b4552" stroke="#1e242c" stroke-width="1.5" />
+  <g fill="#6d7c8f">
+    <circle cx="40" cy="96" r="1.6" />
+    <circle cx="40" cy="126" r="1.6" />
+    <circle cx="40" cy="156" r="1.6" />
+    <circle cx="240" cy="96" r="1.6" />
+    <circle cx="240" cy="126" r="1.6" />
+    <circle cx="240" cy="156" r="1.6" />
+  </g>
+
+  <!-- Warm shuttered window -->
+  <g>
+    <!-- Storm shutters -->
+    <rect x="148" y="102" width="11" height="36" fill="#2a323c" stroke="#171c22" stroke-width="1.5" />
+    <rect x="207" y="102" width="11" height="36" fill="#2a323c" stroke="#171c22" stroke-width="1.5" />
+    <!-- Window frame -->
+    <rect x="159" y="102" width="48" height="36" rx="1.5" fill="#231c16" stroke="#14100d" stroke-width="2" />
+    <!-- Glowing amber glass -->
+    <rect x="163" y="106" width="40" height="28" fill="#ffb84d" />
+    <rect x="163" y="106" width="40" height="14" fill="#ffd98a" opacity="0.55" />
+    <!-- Mullions -->
+    <line x1="183" y1="106" x2="183" y2="134" stroke="#2d231b" stroke-width="3" />
+    <line x1="163" y1="120" x2="203" y2="120" stroke="#2d231b" stroke-width="3" />
+    <!-- Window sill -->
+    <rect x="154" y="137" width="58" height="6" rx="1" fill="#46515f" stroke="#1c2128" stroke-width="1.5" />
+  </g>
+
+  <!-- Reinforced door -->
+  <g>
+    <rect x="76" y="100" width="46" height="66" rx="2" fill="#28303b" stroke="#151920" stroke-width="2.5" />
+    <rect x="82" y="106" width="34" height="58" fill="#3a4554" stroke="#202731" stroke-width="1.5" />
+    <!-- Cross brace -->
+    <line x1="82" y1="106" x2="116" y2="164" stroke="#262e39" stroke-width="2.5" />
+    <line x1="116" y1="106" x2="82" y2="164" stroke="#262e39" stroke-width="2.5" />
+    <!-- Door porthole glow -->
+    <circle cx="99" cy="122" r="6" fill="#ffbe55" stroke="#1c222b" stroke-width="2.5" />
+    <!-- Steel handle -->
+    <rect x="108" y="136" width="5" height="10" rx="1.5" fill="#9fb0c4" />
+    <!-- Small porch step -->
+    <rect x="68" y="164" width="62" height="7" rx="1" fill="#4f5968" stroke="#1c2129" stroke-width="1.5" />
+  </g>
+
+  <!-- Porch awning / overhang above door -->
+  <polygon points="62,92 136,92 130,101 68,101" fill="#2c3947" stroke="#151c24" stroke-width="2" />
+  <!-- Hanging porch lantern -->
+  <line x1="99" y1="101" x2="99" y2="106" stroke="#1c222b" stroke-width="2" />
+  <circle cx="99" cy="109" r="3" fill="#ffd98a" />
+
+  <!-- Sloped corrugated metal storm roof -->
+  <polygon points="10,88 140,36 270,88 264,95 140,46 16,95" fill="#293542" stroke="#131920" stroke-width="2.5" />
+  <polygon points="18,86 140,38 262,86 254,88 140,43 26,88" fill="#405163" opacity="0.65" />
+  <!-- Corrugation ribs -->
+  <g stroke="#1b242e" stroke-width="1.5" opacity="0.7">
+    <line x1="48" y1="73" x2="42" y2="85" />
+    <line x1="78" y1="61" x2="72" y2="73" />
+    <line x1="108" y1="49" x2="103" y2="60" />
+    <line x1="172" y1="49" x2="177" y2="60" />
+    <line x1="202" y1="61" x2="208" y2="73" />
+    <line x1="232" y1="73" x2="238" y2="85" />
+  </g>
+  <!-- Ridge cap -->
+  <line x1="128" y1="39" x2="152" y2="39" stroke="#6d8299" stroke-width="4" stroke-linecap="round" />
+  <!-- Gable triangle fill under roof -->
+  <polygon points="34,84 140,46 246,84" fill="#322a25" stroke="#1b1613" stroke-width="2" />
+  <!-- Gable round vent -->
+  <circle cx="140" cy="68" r="10" fill="#1e242c" stroke="#536273" stroke-width="2.5" />
+  <line x1="132" y1="65" x2="148" y2="65" stroke="#445263" stroke-width="1.8" />
+  <line x1="131" y1="69" x2="149" y2="69" stroke="#445263" stroke-width="1.8" />
+  <line x1="133" y1="73" x2="147" y2="73" stroke="#445263" stroke-width="1.8" />
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#101a26" />
+  <!-- Subtle storm glow -->
+  <circle cx="32" cy="36" r="22" fill="#ffae42" opacity="0.14" />
+  <!-- Lightning bolt -->
+  <polygon points="40,8 30,24 37,24 27,36 33,26 27,26" fill="#9fd8ff" />
+  <!-- Shelter silhouette -->
+  <polygon points="10,36 32,22 54,36" fill="#2d3f52" stroke="#7ea2c4" stroke-width="1.5" stroke-linejoin="round" />
+  <rect x="16" y="36" width="32" height="18" rx="1.5" fill="#1d2836" stroke="#7ea2c4" stroke-width="1.5" />
+  <!-- Warm glowing window -->
+  <rect x="26" y="40" width="12" height="9" rx="1" fill="#ffc45c" />
+  <line x1="32" y1="40" x2="32" y2="49" stroke="#1d2836" stroke-width="1.5" />
+</svg>

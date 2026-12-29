@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="96" viewBox="0 0 64 96">
+  <!-- Ground contact shadow (drawn lightly; engine also draws dynamic shadow) -->
+  <ellipse cx="32" cy="91" rx="16" ry="3.5" fill="rgba(0,0,0,0.28)" />
+  <!-- Rear scarf tail fluttering left -->
+  <path d="M26 35 Q16 37 10 43 L14 48 Q21 43 27 42 Z" fill="#c95b3c" />
+  <path d="M24 38 Q15 41 11 45" stroke="#a64429" stroke-width="1.5" fill="none" />
+  <!-- Boots / legs -->
+  <rect x="23" y="69" width="7" height="19" rx="2.5" fill="#232b36" />
+  <rect x="34" y="69" width="7" height="19" rx="2.5" fill="#1d242e" />
+  <path d="M21 85 L31 85 L32 90 L21 90 Z" rx="2" fill="#161b22" />
+  <path d="M33 85 L43 85 L45 90 L33 90 Z" rx="2" fill="#12161c" />
+  <!-- Heavy rain parka torso -->
+  <path d="M18 39 Q32 34 45 39 L47 71 Q32 76 16 71 Z" fill="#2f5661" stroke="#182a31" stroke-width="2" />
+  <!-- Coat seam & highlight -->
+  <path d="M33 38 L34 73" stroke="#1c353d" stroke-width="2" />
+  <path d="M21 42 L20 67" stroke="#477b88" stroke-width="2" stroke-linecap="round" opacity="0.65" />
+  <!-- Backpack silhouette -->
+  <rect x="13" y="40" width="9" height="24" rx="4" fill="#463a2e" stroke="#261e17" stroke-width="2" />
+  <line x1="14" y1="49" x2="21" y2="49" stroke="#6a5844" stroke-width="2" />
+  <!-- Scarf collar -->
+  <path d="M22 33 Q32 39 42 33 L41 40 Q32 45 23 40 Z" fill="#d96a48" stroke="#8a3820" stroke-width="1.5" />
+  <!-- Head & hood -->
+  <circle cx="33" cy="24" r="11" fill="#274750" stroke="#16272c" stroke-width="2" />
+  <!-- Face peeking right -->
+  <path d="M33 17 Q42 18 42 25 Q42 31 35 32 Q31 28 33 17 Z" fill="#d8b499" />
+  <!-- Eye -->
+  <circle cx="39" cy="24" r="1.4" fill="#182026" />
+  <!-- Hood rim & brim highlight -->
+  <path d="M24 20 Q30 10 43 16" stroke="#538996" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="0.7" />
+  <path d="M22 25 Q24 14 35 13 Q30 22 34 34 Q24 33 22 25 Z" fill="#2f5661" />
+  <!-- Extended arm holding brass lantern -->
+  <path d="M37 42 Q44 45 48 51" stroke="#2a4d57" stroke-width="7" stroke-linecap="round" fill="none" />
+  <path d="M37 42 Q44 45 48 51" stroke="#477b88" stroke-width="1.6" stroke-linecap="round" fill="none" opacity="0.5" />
+  <!-- Gloved hand -->
+  <circle cx="49" cy="52" r="3.4" fill="#3a322c" />
+  <!-- Brass storm lantern -->
+  <line x1="49" y1="53" x2="49" y2="57" stroke="#c89d54" stroke-width="1.6" />
+  <rect x="44.5" y="57" width="9" height="3" rx="1" fill="#8f6b2e" />
+  <rect x="45.5" y="60" width="7" height="9" rx="1.2" fill="#ffd275" stroke="#8f6b2e" stroke-width="1.2" />
+  <circle cx="49" cy="64.5" r="2.2" fill="#fff5d1" />
+  <rect x="44" y="69" width="10" height="3" rx="1" fill="#705221" />
+</svg>

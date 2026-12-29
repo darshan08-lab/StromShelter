@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Strom Shelter — HTML5 Canvas game project structure, atmospheric storm renderer, and vanilla JavaScript engine.">
+  <meta name="theme-color" content="#0b131d">
+  <title>Strom Shelter</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="css/reset.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/ui.css">
+</head>
+<body>
+  <div id="game-shell" class="game-shell">
+    <!-- Main HTML5 Canvas rendering surface -->
+    <canvas id="game-canvas" aria-label="Strom Shelter game canvas"></canvas>
+
+    <!-- In-game HUD (visible during PLAYING and PAUSED states) -->
+    <header id="hud" class="hud hidden" aria-live="polite">
+      <div class="hud-cluster hud-stats">
+        <div class="stat-pill" title="Shelter Structural Integrity">
+          <span class="stat-label">Shelter</span>
+          <div class="stat-track">
+            <div id="bar-integrity" class="stat-fill fill-integrity" style="width: 100%"></div>
+          </div>
+          <span id="val-integrity" class="stat-value">100%</span>
+        </div>
+
+        <div class="stat-pill" title="Body Warmth">
+          <span class="stat-label">Warmth</span>
+          <div class="stat-track">
+            <div id="bar-warmth" class="stat-fill fill-warmth" style="width: 100%"></div>
+          </div>
+          <span id="val-warmth" class="stat-value">100%</span>
+        </div>
+
+        <div class="stat-pill" title="Stamina">
+          <span class="stat-label">Stamina</span>
+          <div class="stat-track">
+            <div id="bar-stamina" class="stat-fill fill-stamina" style="width: 100%"></div>
+          </div>
+          <span id="val-stamina" class="stat-value">100%</span>
+        </div>
+      </div>
+
+      <div class="hud-cluster hud-center">
+        <div class="storm-badge" title="Current Storm Intensity">
+          <span class="storm-dot" id="storm-dot"></span>
+          <span id="storm-label">Squall</span>
+          <span class="storm-divider">•</span>
+          <span id="hud-time">00:00</span>
+        </div>
+      </div>
+
+      <div class="hud-cluster hud-actions">
+        <div class="supply-counter" title="Supplies Collected">
+          <span class="supply-icon" aria-hidden="true">■</span>
+          <span id="val-supplies">0</span>
+        </div>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio (M)" aria-label="Toggle Audio">
+          <span id="mute-label">SFX On</span>
+        </button>
+        <button id="btn-debug" class="icon-btn" type="button" title="Toggle Debug Telemetry (F3)" aria-label="Toggle Debug Telemetry">
+          <span>F3</span>
+        </button>
+        <button id="btn-pause" class="icon-btn" type="button" title="Pause (Esc / P)" aria-label="Pause Game">
+          <span>Pause</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Context prompt badge (bottom center above controls) -->
+    <div id="interaction-prompt" class="interaction-prompt hidden" role="status">
+      <kbd>E</kbd>
+      <span id="interaction-text">Enter Shelter</span>
+    </div>
+
+    <!-- Subtle controls hint bar -->
+    <footer id="controls-bar" class="controls-bar hidden">
+      <span><kbd>A</kbd>/<kbd>D</kbd> Move</span>
+      <span><kbd>Shift</kbd> Sprint</span>
+      <span><kbd>F</kbd> Lantern</span>
+      <span><kbd>E</kbd> Interact</span>
+      <span><kbd>M</kbd> Audio</span>
+      <span><kbd>P</kbd> Pause</span>
+    </footer>
+
+    <!-- Touch controls (shown only on coarse-pointer / touch devices) -->
+    <div id="touch-controls" class="touch-controls hidden" aria-label="Touch controls">
+      <div class="touch-group">
+        <button class="touch-btn" type="button" data-touch="left" aria-label="Move Left">◀</button>
+        <button class="touch-btn" type="button" data-touch="right" aria-label="Move Right">▶</button>
+      </div>
+      <div class="touch-group">
+        <button class="touch-btn" type="button" data-touch="lantern" aria-label="Toggle Lantern">☀</button>
+        <button class="touch-btn" type="button" data-touch="interact" aria-label="Interact">E</button>
+      </div>
+    </div>
+
+    <!-- Debug Telemetry Panel (toggle with F3) -->
+    <aside id="debug-panel" class="debug-panel hidden" aria-label="Debug telemetry">
+      <div class="debug-title">Engine Telemetry</div>
+      <pre id="debug-output">Initializing…</pre>
+    </aside>
+
+    <!-- Loading Overlay -->
+    <section id="overlay-loading" class="overlay">
+      <div class="overlay-card compact">
+        <p class="eyebrow">Initializing Engine</p>
+        <h2 class="overlay-title-sm">Strom Shelter</h2>
+        <div class="progress-track">
+          <div id="loading-bar" class="progress-fill" style="width: 10%"></div>
+        </div>
+        <p id="loading-status" class="muted-text">Loading assets…</p>
+      </div>
+    </section>
+
+    <!-- Title / Main Menu Overlay -->
+    <section id="overlay-menu" class="overlay overlay-menu hidden" aria-label="Main menu">
+      <div class="menu-panel">
+        <p class="eyebrow">Canvas 2D • Vanilla JS Engine</p>
+        <h1 class="game-title">Strom Shelter</h1>
+        <p class="game-subtitle">
+          Keep the lantern lit, gather scattered supplies, and weather the rising storm.
+        </p>
+
+        <div class="menu-actions">
+          <button id="btn-play" class="btn btn-primary" type="button">Enter Shelter</button>
+          <button id="btn-menu-audio" class="btn btn-secondary" type="button">Audio: On</button>
+        </div>
+
+        <div class="menu-keys">
+          <span><kbd>A</kbd><kbd>D</kbd> or Arrows Move</span>
+          <span><kbd>Shift</kbd> Sprint</span>
+          <span><kbd>F</kbd> Lantern</span>
+          <span><kbd>E</kbd> Interact</span>
+          <span><kbd>F3</kbd> Debug</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="overlay-pause" class="overlay hidden" aria-label="Pause menu">
+      <div class="overlay-card">
+        <p class="eyebrow">Paused</p>
+        <h2 class="overlay-title">Shelter Secured</h2>
+        <p class="muted-text">The storm waits outside. Resume whenever you are ready.</p>
+        <div class="menu-actions stacked">
+          <button id="btn-resume" class="btn btn-primary" type="button">Resume</button>
+          <button id="btn-restart" class="btn btn-secondary" type="button">Restart</button>
+          <button id="btn-quit" class="btn btn-ghost" type="button">Return to Title</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="overlay-gameover" class="overlay hidden" aria-label="Game over">
+      <div class="overlay-card">
+        <p class="eyebrow">Storm Overwhelmed</p>
+        <h2 class="overlay-title">Shelter Lost</h2>
+        <p id="gameover-summary" class="muted-text">You weathered the storm for 00:00.</p>
+        <div class="menu-actions stacked">
+          <button id="btn-retry" class="btn btn-primary" type="button">Try Again</button>
+          <button id="btn-gameover-menu" class="btn btn-ghost" type="button">Title Screen</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Status toast notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <!--
+    Script load order (namespace: window.StromShelter).
+    Using classic deferred scripts keeps the project runnable both over HTTP
+    (python -m http.server, Live Server) and directly via file:// with zero CORS errors.
+  -->
+  <!-- Core Engine -->
+  <script defer src="js/engine/config.js"></script>
+  <script defer src="js/engine/stateMachine.js"></script>
+  <script defer src="js/engine/gameLoop.js"></script>
+  <script defer src="js/engine/input.js"></script>
+  <script defer src="js/engine/assets.js"></script>
+  <script defer src="js/engine/audio.js"></script>
+  <script defer src="js/engine/spriteRenderer.js"></script>
+  <script defer src="js/engine/renderer.js"></script>
+
+  <!-- Systems -->
+  <script defer src="js/systems/camera.js"></script>
+  <script defer src="js/systems/particles.js"></script>
+  <script defer src="js/systems/weather.js"></script>
+
+  <!-- Entities -->
+  <script defer src="js/entities/entity.js"></script>
+  <script defer src="js/entities/shelter.js"></script>
+  <script defer src="js/entities/player.js"></script>
+
+  <!-- Game Coordinator & Entry Point -->
+  <script defer src="js/game/game.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>
