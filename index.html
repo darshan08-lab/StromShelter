@@ -56,9 +56,23 @@
       </div>
 
       <div class="hud-cluster hud-actions">
-        <div class="supply-counter" title="Supplies Collected">
-          <span class="supply-icon" aria-hidden="true">■</span>
-          <span id="val-supplies">0</span>
+        <div class="resource-strip" aria-label="Collected materials">
+          <div class="res-chip" title="Wood Collected">
+            <span class="res-dot wood" aria-hidden="true"></span>
+            <span id="val-wood">0</span>
+          </div>
+          <div class="res-chip" title="Stones Collected">
+            <span class="res-dot stone" aria-hidden="true"></span>
+            <span id="val-stone">0</span>
+          </div>
+          <div class="res-chip" title="Leaves Collected">
+            <span class="res-dot leaves" aria-hidden="true"></span>
+            <span id="val-leaves">0</span>
+          </div>
+          <div class="res-chip" title="Supply Crates Collected">
+            <span class="res-dot supplies" aria-hidden="true"></span>
+            <span id="val-supplies">0</span>
+          </div>
         </div>
         <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio (M)" aria-label="Toggle Audio">
           <span id="mute-label">SFX On</span>

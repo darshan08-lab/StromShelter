@@ -24,6 +24,8 @@
       this.player = new ns.Player();
 
       this.crates = [];
+      this.resources = [];
+      this.popups = [];
       this.elapsedTime = 0;
       this.debugVisible = false;
       this._toastTimer = 0;
@@ -334,6 +336,38 @@
         x,
         collected: false,
       }));
+      this._spawnResources();
+    }
+
+    _spawnResources() {
+      const layout = [
+        { type: 'wood', x: 260 },
+        { type: 'leaves', x: 520 },
+        { type: 'stone', x: 670 },
+        { type: 'wood', x: 930 },
+        { type: 'leaves', x: 1460 },
+        { type: 'stone', x: 1640 },
+        { type: 'wood', x: 1890 },
+        { type: 'leaves', x: 2020 },
+        { type: 'stone', x: 2260 },
+      ];
+      this.resources = layout.map((item, idx) => ({
+        id: idx,
+        type: item.type,
+        x: item.x,
+        collected: false,
+      }));
+    }
+
+    _spawnPopup(x, y, text, color) {
+      this.popups.push({
+        x,
+        y,
+        text,
+        color,
+        life: 1.05,
+        maxLife: 1.05,
+      });
     }
 
     startGame() {
@@ -399,6 +433,7 @@
     _resetRun() {
       const lvl = this._getCurrentLevel();
       this.elapsedTime = 0;
+      this.popups = [];
       this.particles.clear();
       this.weather.reset();
       this.weather.intensity = lvl.baseIntensity;
@@ -532,6 +567,13 @@
         }
       }
 
+      for (const res of this.resources) {
+        if (!res.collected && Math.abs(this.player.x - res.x) < 54) {
+          const names = { wood: 'Wood', stone: 'Stone', leaves: 'Leaves' };
+          return { type: 'resource', target: res, label: `Gather ${names[res.type] || 'Material'}` };
+        }
+      }
+
       if (this.shelter.isPlayerAtDoor(this.player.x)) {
         if (this.player.supplies > 0 && this.shelter.integrity < this.shelter.maxIntegrity) {
           return { type: 'repair', label: 'Repair & Enter Shelter' };
@@ -551,7 +593,24 @@
         this.player.supplies += 1;
         this.audio.playPickup();
         this.particles.emitBurst(interactable.target.x, ns.Config.WORLD.groundY - 20, 16, '#ffd275');
+        this._spawnPopup(interactable.target.x, ns.Config.WORLD.groundY - 42, '+1 Supplies', '#ffd275');
         this.showToast(`Supply crate collected (${this.player.supplies})`);
+        return;
+      }
+
+      if (interactable.type === 'resource') {
+        const res = interactable.target;
+        res.collected = true;
+        this.player.inventory[res.type] = (this.player.inventory[res.type] || 0) + 1;
+        this.audio.playPickup();
+        const meta = {
+          wood: { label: 'Wood', color: '#d4955a' },
+          stone: { label: 'Stone', color: '#b4c5d6' },
+          leaves: { label: 'Leaves', color: '#7ee096' },
+        }[res.type] || { label: 'Material', color: '#ffd275' };
+        this.particles.emitBurst(res.x, ns.Config.WORLD.groundY - 14, 12, meta.color);
+        this._spawnPopup(res.x, ns.Config.WORLD.groundY - 36, `+1 ${meta.label}`, meta.color);
+        this.showToast(`Collected ${meta.label} (${this.player.inventory[res.type]})`);
         return;
       }
 
@@ -708,6 +767,12 @@
           isPlaying
         );
         this.particles.update(dt);
+        for (let i = this.popups.length - 1; i >= 0; i -= 1) {
+          const p = this.popups[i];
+          p.life -= dt;
+          p.y -= 34 * dt;
+          if (p.life <= 0) this.popups.splice(i, 1);
+        }
       }
 
       this._hudSyncTimer -= dt;
@@ -726,6 +791,8 @@
         shelter: this.shelter,
         player: this.player,
         crates: this.crates,
+        resources: this.resources,
+        popups: this.popups,
         particles: this.particles,
         elapsedTime: this.elapsedTime,
       });
@@ -752,6 +819,9 @@
       if (this.ui.barStamina) this.ui.barStamina.style.width = `${stamina}%`;
       if (this.ui.valStamina) this.ui.valStamina.textContent = `${stamina}%`;
 
+      if (this.ui.valWood) this.ui.valWood.textContent = String(this.player.inventory.wood);
+      if (this.ui.valStone) this.ui.valStone.textContent = String(this.player.inventory.stone);
+      if (this.ui.valLeaves) this.ui.valLeaves.textContent = String(this.player.inventory.leaves);
       if (this.ui.valSupplies) this.ui.valSupplies.textContent = String(this.player.supplies);
       if (this.ui.stormLabel) this.ui.stormLabel.textContent = this.weather.getSeverityLabel();
       if (this.ui.stormDot) {

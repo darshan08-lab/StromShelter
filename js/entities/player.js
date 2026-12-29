@@ -16,6 +16,11 @@
       this.stamina = 100;
       this.warmth = 100;
       this.supplies = 0;
+      this.inventory = {
+        wood: 0,
+        stone: 0,
+        leaves: 0,
+      };
 
       this._walkCycle = 0;
       this._stepTimer = 0;
@@ -31,6 +36,11 @@
       this.stamina = 100;
       this.warmth = 100;
       this.supplies = 0;
+      this.inventory = {
+        wood: 0,
+        stone: 0,
+        leaves: 0,
+      };
       this._walkCycle = 0;
       this._stepTimer = 0;
     }

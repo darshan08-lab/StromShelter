@@ -107,6 +107,48 @@
   color: var(--text-muted);
 }
 
+.resource-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.res-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  backdrop-filter: blur(8px);
+}
+
+.res-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.res-dot.wood {
+  background: #c8864b;
+}
+
+.res-dot.stone {
+  background: #9fb0c4;
+}
+
+.res-dot.leaves {
+  background: #67c27c;
+}
+
+.res-dot.supplies {
+  background: var(--accent-amber);
+}
+
 .supply-counter {
   display: inline-flex;
   align-items: center;

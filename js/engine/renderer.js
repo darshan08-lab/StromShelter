@@ -105,7 +105,7 @@
       const ctx = this.ctx;
       const vw = this.viewportWidth;
       const vh = this.viewportHeight;
-      const { camera, weather, shelter, player, crates, particles, elapsedTime } = scene;
+      const { camera, weather, shelter, player, crates, resources, popups, particles, elapsedTime } = scene;
       const groundScreenY = Math.round(vh * 0.78);
       const worldOffsetY = groundScreenY - ns.Config.WORLD.groundY;
 
@@ -146,10 +146,17 @@
       // 7. Shelter structure
       shelter.draw(ctx, this.sprites, elapsedTime, weather.intensity);
 
-      // 8. Supply crates
+      // 8. Supply crates & survival resource pickups (wood, stone, leaves)
       for (const crate of crates) {
         if (!crate.collected) {
           this._drawCrate(ctx, crate, elapsedTime);
+        }
+      }
+      if (resources) {
+        for (const res of resources) {
+          if (!res.collected) {
+            this._drawResource(ctx, res, elapsedTime);
+          }
         }
       }
 
@@ -160,6 +167,11 @@
 
       // 10. Pooled particles (chimney embers, rain splashes, sparks)
       particles.draw(ctx);
+
+      // 10b. Floating collection popups (+1 Wood, +1 Stone, etc.)
+      if (popups) {
+        this._drawPopups(ctx, popups);
+      }
 
       ctx.restore();
 
@@ -442,6 +454,74 @@
       ctx.quadraticCurveTo(cx + lean * 0.7, groundY - 18 * flicker, cx + 5, groundY - 4);
       ctx.closePath();
       ctx.fill();
+    }
+
+    _drawResource(ctx, res, time) {
+      const groundY = ns.Config.WORLD.groundY;
+      const bob = Math.sin(time * 3.8 + res.x * 0.05) * 2.5;
+      const py = groundY - 8 + bob;
+
+      // Subtle glowing halo
+      const colors = {
+        wood: 'rgba(200, 134, 75, 0.3)',
+        stone: 'rgba(159, 176, 196, 0.3)',
+        leaves: 'rgba(103, 194, 124, 0.3)',
+      };
+      const aura = ctx.createRadialGradient(res.x, py, 2, res.x, py, 26);
+      aura.addColorStop(0, colors[res.type] || colors.wood);
+      aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(res.x, py, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (res.type === 'wood') {
+        ctx.fillStyle = '#9c6234';
+        ctx.beginPath();
+        ctx.roundRect(res.x - 12, py - 4, 24, 8, 3);
+        ctx.fill();
+        ctx.strokeStyle = '#4a2b14';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = '#d4a373';
+        ctx.beginPath();
+        ctx.arc(res.x - 10, py, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (res.type === 'stone') {
+        ctx.fillStyle = '#7f92a6';
+        ctx.beginPath();
+        ctx.ellipse(res.x, py + 1, 10, 7, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#b4c5d6';
+        ctx.beginPath();
+        ctx.ellipse(res.x - 2, py - 1, 5, 3, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (res.type === 'leaves') {
+        ctx.fillStyle = '#4ea664';
+        ctx.beginPath();
+        ctx.ellipse(res.x - 4, py, 7, 4.5, -0.5, 0, Math.PI * 2);
+        ctx.ellipse(res.x + 4, py - 2, 7, 4.5, 0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#7ee096';
+        ctx.beginPath();
+        ctx.ellipse(res.x, py + 2, 6, 3.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    _drawPopups(ctx, popups) {
+      ctx.save();
+      ctx.font = '700 13px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      for (const p of popups) {
+        const alpha = Math.max(0, p.life / p.maxLife);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+        ctx.fillText(p.text, p.x + 1, p.y + 1);
+        ctx.fillStyle = p.color;
+        ctx.fillText(p.text, p.x, p.y);
+      }
+      ctx.restore();
     }
 
     _drawCrate(ctx, crate, time) {
