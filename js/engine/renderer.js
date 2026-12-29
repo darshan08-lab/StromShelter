@@ -16,6 +16,8 @@
       this.dpr = 1;
 
       this._trees = this._buildTreeLine();
+      this._rocks = this._buildRocks();
+      this._grass = this._buildGrass();
       this._resizeBound = this.resize.bind(this);
       window.addEventListener('resize', this._resizeBound);
       this.resize();
@@ -62,6 +64,40 @@
       return trees;
     }
 
+    _buildRocks() {
+      const rocks = [];
+      const positions = [180, 440, 710, 960, 1420, 1690, 1940, 2220];
+      positions.forEach((x, i) => {
+        rocks.push({
+          x,
+          rx: 18 + (i % 3) * 9,
+          ry: 11 + (i % 2) * 5,
+          shade: i % 2 === 0 ? '#2b3642' : '#242e38',
+        });
+      });
+      return rocks;
+    }
+
+    _buildGrass() {
+      const tufts = [];
+      let x = 24;
+      let seed = 4242;
+      const rand = () => {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      };
+      while (x < ns.Config.WORLD.width) {
+        tufts.push({
+          x,
+          height: 8 + rand() * 9,
+          blades: 3 + (rand() > 0.5 ? 2 : 0),
+          phase: rand() * Math.PI * 2,
+        });
+        x += 22 + rand() * 28;
+      }
+      return tufts;
+    }
+
     /**
      * Render a complete frame using the current game state.
      */
@@ -101,6 +137,11 @@
 
       // 6. Ground terrain & wet puddle reflections
       this._drawGround(ctx, camera.x, vw, vh - worldOffsetY, weather.flashAlpha, shelter);
+
+      // 6b. Environment details: rocks, swaying grass tufts & forest campsite
+      this._drawRocks(ctx, camera.x, vw);
+      this._drawGrass(ctx, elapsedTime, weather.wind, camera.x, vw);
+      this._drawCampsite(ctx, shelter.x + 178, elapsedTime, weather.wind);
 
       // 7. Shelter structure
       shelter.draw(ctx, this.sprites, elapsedTime, weather.intensity);
@@ -149,10 +190,20 @@
       const midB = Math.round(54 + (1 - intensity) * 10 + brighten * 1.1);
 
       grad.addColorStop(0, `rgb(${topR}, ${topG}, ${topB})`);
-      grad.addColorStop(0.62, `rgb(${midR}, ${midG}, ${midB})`);
+      grad.addColorStop(0.55, `rgb(${midR}, ${midG}, ${midB})`);
+      grad.addColorStop(0.76, `rgb(${Math.min(255, Math.round(38 + brighten))}, ${Math.min(255, Math.round(52 + brighten))}, ${Math.min(255, Math.round(70 + brighten))})`);
       grad.addColorStop(1, '#182633');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, vw, vh);
+
+      // Subtle visible storm horizon haze band
+      const horizonY = Math.round(vh * 0.72);
+      const haze = ctx.createLinearGradient(0, horizonY - 90, 0, horizonY + 30);
+      haze.addColorStop(0, 'rgba(92, 128, 160, 0)');
+      haze.addColorStop(0.6, `rgba(92, 128, 160, ${(0.12 + flashAlpha * 0.14).toFixed(3)})`);
+      haze.addColorStop(1, 'rgba(20, 32, 46, 0)');
+      ctx.fillStyle = haze;
+      ctx.fillRect(0, horizonY - 90, vw, 120);
     }
 
     _drawClouds(ctx, vw, vh, cameraX, time, intensity) {
@@ -257,6 +308,119 @@
       glow.addColorStop(1, 'rgba(255, 162, 56, 0)');
       ctx.fillStyle = glow;
       ctx.fillRect(shelter.x - 160, groundY, 400, 120);
+    }
+
+    _drawRocks(ctx, cameraX, vw) {
+      const groundY = ns.Config.WORLD.groundY;
+      for (const rock of this._rocks) {
+        if (rock.x < cameraX - 60 || rock.x > cameraX + vw + 60) continue;
+        // Shadow
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+        ctx.beginPath();
+        ctx.ellipse(rock.x, groundY + 3, rock.rx * 1.15, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Boulder body
+        ctx.fillStyle = rock.shade;
+        ctx.beginPath();
+        ctx.ellipse(rock.x, groundY, rock.rx, rock.ry, 0, Math.PI, Math.PI * 2);
+        ctx.closePath();
+        ctx.fill();
+
+        // Subtle wet rim highlight
+        ctx.strokeStyle = 'rgba(155, 192, 224, 0.22)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(rock.x, groundY, rock.rx - 1, rock.ry - 1, 0, Math.PI * 1.12, Math.PI * 1.82);
+        ctx.stroke();
+      }
+    }
+
+    _drawGrass(ctx, time, wind, cameraX, vw) {
+      const groundY = ns.Config.WORLD.groundY;
+      const windLean = wind * 0.022;
+      ctx.save();
+      ctx.strokeStyle = '#243c3a';
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'round';
+      for (const tuft of this._grass) {
+        if (tuft.x < cameraX - 24 || tuft.x > cameraX + vw + 24) continue;
+        const sway = Math.sin(time * 3.1 + tuft.phase) * 2.2 + windLean;
+        for (let b = 0; b < tuft.blades; b += 1) {
+          const offset = (b - (tuft.blades - 1) / 2) * 3.4;
+          const h = tuft.height * (b % 2 === 0 ? 1 : 0.78);
+          ctx.beginPath();
+          ctx.moveTo(tuft.x + offset, groundY + 2);
+          ctx.quadraticCurveTo(
+            tuft.x + offset + sway * 0.5,
+            groundY - h * 0.55,
+            tuft.x + offset + sway,
+            groundY - h
+          );
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    _drawCampsite(ctx, cx, time, wind) {
+      const groundY = ns.Config.WORLD.groundY;
+      const flicker = 0.85 + Math.sin(time * 9.5) * 0.1 + Math.sin(time * 16.3) * 0.05;
+
+      // Warm campfire light pool
+      const glow = ctx.createRadialGradient(cx, groundY - 8, 6, cx, groundY - 8, 130 * flicker);
+      glow.addColorStop(0, 'rgba(255, 168, 62, 0.36)');
+      glow.addColorStop(0.55, 'rgba(255, 118, 36, 0.12)');
+      glow.addColorStop(1, 'rgba(255, 118, 36, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(cx, groundY - 8, 130 * flicker, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Fallen log seat beside campfire
+      ctx.fillStyle = '#3b2d22';
+      ctx.beginPath();
+      ctx.roundRect(cx + 34, groundY - 11, 44, 12, 5);
+      ctx.fill();
+      ctx.fillStyle = '#5c4635';
+      ctx.beginPath();
+      ctx.ellipse(cx + 36, groundY - 5, 4, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Stone fire ring
+      ctx.fillStyle = '#38414d';
+      for (let i = -2; i <= 2; i += 1) {
+        ctx.beginPath();
+        ctx.ellipse(cx + i * 9, groundY + 1, 6, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Crossed firewood logs
+      ctx.strokeStyle = '#4a3525';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx - 12, groundY - 1);
+      ctx.lineTo(cx + 12, groundY - 7);
+      ctx.moveTo(cx + 12, groundY - 1);
+      ctx.lineTo(cx - 12, groundY - 7);
+      ctx.stroke();
+
+      // Animated flames leaning with wind
+      const lean = Math.max(-6, Math.min(6, wind * 0.018));
+      ctx.fillStyle = '#ff7b29';
+      ctx.beginPath();
+      ctx.moveTo(cx - 10, groundY - 3);
+      ctx.quadraticCurveTo(cx + lean, groundY - 26 * flicker, cx + 10, groundY - 3);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#ffd26a';
+      ctx.beginPath();
+      ctx.moveTo(cx - 5, groundY - 4);
+      ctx.quadraticCurveTo(cx + lean * 0.7, groundY - 18 * flicker, cx + 5, groundY - 4);
+      ctx.closePath();
+      ctx.fill();
     }
 
     _drawCrate(ctx, crate, time) {
