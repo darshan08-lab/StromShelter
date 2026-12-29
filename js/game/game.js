@@ -98,10 +98,13 @@
           name: 'Hollow Pines',
           difficulty: 'Medium',
           badgeClass: 'medium',
-          description: 'Dense fog and heavy rain deepen the chill. Repair the shelter regularly.',
+          description: 'Stronger winds and faster storm ramp. Construct at least 1 shelter component to survive.',
           targetSeconds: 50,
-          baseIntensity: 0.58,
-          startingIntegrity: 88,
+          baseIntensity: 0.62,
+          windScale: 1.35,
+          startingIntegrity: 85,
+          bagLimit: 5,
+          minBuilt: 1,
           crates: [320, 740, 1560, 1860, 2140],
         },
         {
@@ -1016,7 +1019,8 @@
         const protection = this.buildComponents
           .filter((c) => c.built)
           .reduce((sum, c) => sum + (c.protectionBonus || 0), 0);
-        this.shelter.update(dt, this.weather.intensity, this.particles, this.weather.wind, true, protection);
+        const windScale = this._getCurrentLevel().windScale || 1;
+        this.shelter.update(dt, this.weather.intensity, this.particles, this.weather.wind * windScale, true, protection);
         this.camera.update(
           dt,
           this.player.insideShelter ? this.shelter.x : this.player.x,
@@ -1032,7 +1036,17 @@
 
         // Check level completion (unlock next level & show victory screen)
         const currentLvl = this._getCurrentLevel();
+        const builtCount = this.buildComponents.filter((c) => c.built).length;
+        const requiredBuilt = currentLvl.minBuilt || 0;
         if (this.elapsedTime >= currentLvl.targetSeconds) {
+          if (builtCount < requiredBuilt) {
+            if (this.ui.gameOverSummary) {
+              this.ui.gameOverSummary.textContent =
+                `Your shelter wasn't durable enough (${builtCount}/${requiredBuilt} components built). Reinforce it before the storm hits!`;
+            }
+            this.state.setState(S.GAMEOVER);
+            return;
+          }
           this.completedLevels.add(currentLvl.id);
           const hasNext = currentLvl.id + 1 < this.levels.length;
           if (hasNext && this.unlockedLevel < currentLvl.id + 1) {
