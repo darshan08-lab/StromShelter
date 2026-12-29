@@ -559,6 +559,7 @@
       comp.built = true;
       this.buildScore += 150;
       this.shelter.repair(comp.integrityBonus);
+      this.shelter.triggerBuildPulse();
       this.audio.playDoor(true);
       this.particles.emitBurst(this.shelter.x, ns.Config.WORLD.groundY - 75, 22, '#6ad99b');
       this._spawnPopup(this.shelter.x, ns.Config.WORLD.groundY - 110, `${comp.name} Built!`, '#6ad99b');

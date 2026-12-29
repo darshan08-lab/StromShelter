@@ -15,11 +15,17 @@
       this.chimneyX = this.x - 66;
       this.chimneyY = this.y - this.height + 28;
       this._emberTimer = 0;
+      this._buildPulse = 0;
     }
 
     reset() {
       this.integrity = this.maxIntegrity;
       this._emberTimer = 0;
+      this._buildPulse = 0;
+    }
+
+    triggerBuildPulse() {
+      this._buildPulse = 1;
     }
 
     isPlayerInWarmthRange(playerX) {
@@ -43,6 +49,10 @@
         const mitigation = 1 - Math.max(0, Math.min(0.75, protection));
         const damage = ns.Config.SHELTER.stormDamageBase * rainFactor * windFactor * mitigation;
         this.integrity = Math.max(0, this.integrity - damage * dt);
+      }
+
+      if (this._buildPulse > 0) {
+        this._buildPulse = Math.max(0, this._buildPulse - dt * 3.2);
       }
 
       // Emit drifting chimney embers
@@ -81,8 +91,9 @@
       ctx.ellipse(this.x, this.y + 4, this.width * 0.48, 10, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Render SVG sprite (with procedural fallback)
-      sprites.draw(ctx, 'shelter', this.x, this.y + 4, this.width, this.height, {
+      // Render SVG sprite (with construction bounce pulse & procedural fallback)
+      const bounce = this._buildPulse > 0 ? Math.sin(this._buildPulse * Math.PI) * 6 : 0;
+      sprites.draw(ctx, 'shelter', this.x, this.y + 4 - bounce, this.width + bounce * 1.4, this.height + bounce, {
         fallback: (c, w, h) => {
           c.fillStyle = '#3d332d';
           c.fillRect(-w * 0.4, -h * 0.55, w * 0.8, h * 0.55);
