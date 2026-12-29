@@ -310,6 +310,27 @@
       ctx.fillRect(shelter.x - 160, groundY, 400, 120);
     }
 
+    getSolidObstacles() {
+      const obstacles = [];
+      for (const rock of this._rocks) {
+        obstacles.push({
+          type: 'rock',
+          x: rock.x,
+          halfWidth: rock.rx * 0.85,
+        });
+      }
+      for (const tree of this._trees) {
+        if (tree.layer === 1) {
+          obstacles.push({
+            type: 'tree',
+            x: tree.x,
+            halfWidth: 10,
+          });
+        }
+      }
+      return obstacles;
+    }
+
     _drawRocks(ctx, cameraX, vw) {
       const groundY = ns.Config.WORLD.groundY;
       for (const rock of this._rocks) {

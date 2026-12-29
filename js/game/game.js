@@ -617,7 +617,14 @@
           this._handleInteraction(interactable);
         }
 
-        this.player.update(dt, this.input, this.shelter, this.weather.intensity, this.audio);
+        this.player.update(
+          dt,
+          this.input,
+          this.shelter,
+          this.weather.intensity,
+          this.audio,
+          this.renderer.getSolidObstacles()
+        );
         this.shelter.update(dt, this.weather.intensity, this.particles, this.weather.wind, true);
         this.camera.update(
           dt,

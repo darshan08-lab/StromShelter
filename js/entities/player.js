@@ -40,7 +40,7 @@
       return this.lanternOn;
     }
 
-    update(dt, input, shelter, stormIntensity, audio) {
+    update(dt, input, shelter, stormIntensity, audio, obstacles = []) {
       const cfg = ns.Config.PLAYER;
 
       if (this.insideShelter) {
@@ -66,10 +66,28 @@
         else this.vx -= Math.sign(this.vx) * drop;
       }
 
-      this.x += this.vx * dt;
+      const prevX = this.x;
+      const nextX = Math.max(
+        ns.Config.WORLD.leftBound,
+        Math.min(ns.Config.WORLD.rightBound, this.x + this.vx * dt)
+      );
+
+      // Solid-object collision detection (prevents walking through rocks & foreground trees)
+      const playerHalfW = this.width * 0.36;
+      let resolvedX = nextX;
+      for (const obs of obstacles) {
+        const minDist = playerHalfW + obs.halfWidth;
+        const dist = resolvedX - obs.x;
+        if (Math.abs(dist) < minDist) {
+          const pushDir = prevX <= obs.x ? -1 : 1;
+          resolvedX = obs.x + pushDir * minDist;
+          this.vx = 0;
+        }
+      }
+
       this.x = Math.max(
         ns.Config.WORLD.leftBound,
-        Math.min(ns.Config.WORLD.rightBound, this.x)
+        Math.min(ns.Config.WORLD.rightBound, resolvedX)
       );
 
       // Stamina
