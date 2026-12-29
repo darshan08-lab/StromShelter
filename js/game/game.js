@@ -28,30 +28,33 @@
       this.popups = [];
       this.elapsedTime = 0;
 
-      // Constructible shelter components
+      // Constructible shelter components (each material combo provides a protection level)
       this.buildComponents = [
         {
           id: 'walls',
           name: 'Reinforced Walls',
-          benefit: '+15% integrity & blocks heavy rain gusts.',
+          benefit: '+15% integrity & 22% rain protection.',
           cost: { wood: 2, stone: 1 },
           integrityBonus: 15,
+          protectionBonus: 0.22,
           built: false,
         },
         {
           id: 'roof',
           name: 'Storm Roof',
-          benefit: '+20% integrity & seals warmth overhead.',
+          benefit: '+20% integrity & 18% overhead protection.',
           cost: { wood: 2, leaves: 2 },
           integrityBonus: 20,
+          protectionBonus: 0.18,
           built: false,
         },
         {
           id: 'supports',
           name: 'Support Structures',
-          benefit: '+25% integrity against gale-force winds.',
+          benefit: '+25% integrity & 30% wind protection.',
           cost: { wood: 1, stone: 2 },
           integrityBonus: 25,
+          protectionBonus: 0.30,
           built: false,
         },
       ];
@@ -927,7 +930,10 @@
           this.audio,
           this.renderer.getSolidObstacles()
         );
-        this.shelter.update(dt, this.weather.intensity, this.particles, this.weather.wind, true);
+        const protection = this.buildComponents
+          .filter((c) => c.built)
+          .reduce((sum, c) => sum + (c.protectionBonus || 0), 0);
+        this.shelter.update(dt, this.weather.intensity, this.particles, this.weather.wind, true, protection);
         this.camera.update(
           dt,
           this.player.insideShelter ? this.shelter.x : this.player.x,
@@ -1000,6 +1006,9 @@
       }
 
       if (isPlaying || isMenu) {
+        const countdownProgress = isPlaying
+          ? Math.min(1, this.elapsedTime / Math.max(1, this._getCurrentLevel().targetSeconds))
+          : null;
         this.weather.update(
           dt,
           this.elapsedTime,
@@ -1007,7 +1016,8 @@
           this.renderer.viewportHeight,
           this.particles,
           this.camera.x,
-          isPlaying
+          isPlaying,
+          countdownProgress
         );
         this.particles.update(dt);
         for (let i = this.popups.length - 1; i >= 0; i -= 1) {
@@ -1053,7 +1063,15 @@
       const warmth = Math.round(this.player.warmth);
       const stamina = Math.round(this.player.stamina);
 
-      if (this.ui.barIntegrity) this.ui.barIntegrity.style.width = `${integrity}%`;
+      if (this.ui.barIntegrity) {
+        this.ui.barIntegrity.style.width = `${integrity}%`;
+        this.ui.barIntegrity.style.background =
+          integrity < 30
+            ? 'linear-gradient(90deg, #b83232, #f07171)'
+            : integrity < 60
+              ? 'linear-gradient(90deg, #d97a26, #ffc45c)'
+              : 'linear-gradient(90deg, #3ea36d, #6ad99b)';
+      }
       if (this.ui.valIntegrity) this.ui.valIntegrity.textContent = `${integrity}%`;
 
       if (this.ui.barWarmth) this.ui.barWarmth.style.width = `${warmth}%`;
@@ -1081,7 +1099,9 @@
       }
       if (this.ui.hudTime) {
         const lvl = this._getCurrentLevel();
-        this.ui.hudTime.textContent = `${this._formatTime(this.elapsedTime)} / ${this._formatTime(lvl.targetSeconds)}`;
+        const remaining = Math.max(0, lvl.targetSeconds - this.elapsedTime);
+        this.ui.hudTime.textContent = `Storm in ${this._formatTime(remaining)}`;
+        this.ui.hudTime.style.color = remaining <= 10 ? '#ff9c9c' : '';
       }
 
       if (this.debugVisible && this.ui.debugOutput) {

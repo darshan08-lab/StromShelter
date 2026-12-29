@@ -36,9 +36,12 @@
       return Math.round(this.integrity - before);
     }
 
-    update(dt, stormIntensity, particles, wind, isPlaying) {
+    update(dt, stormIntensity, particles, wind, isPlaying, protection = 0) {
       if (isPlaying) {
-        const damage = ns.Config.SHELTER.stormDamageBase * (0.4 + stormIntensity * 1.15);
+        const windFactor = 0.75 + Math.min(1, Math.abs(wind) / 280) * 0.65;
+        const rainFactor = 0.45 + stormIntensity * 1.15;
+        const mitigation = 1 - Math.max(0, Math.min(0.75, protection));
+        const damage = ns.Config.SHELTER.stormDamageBase * rainFactor * windFactor * mitigation;
         this.integrity = Math.max(0, this.integrity - damage * dt);
       }
 
@@ -108,6 +111,36 @@
         ctx.arc(bx, by, 4, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
+      }
+
+      // Visible structural damage cracks when shelter is weak
+      if (healthRatio < 0.6) {
+        ctx.save();
+        ctx.strokeStyle = healthRatio < 0.3 ? 'rgba(228, 92, 92, 0.85)' : 'rgba(25, 18, 14, 0.72)';
+        ctx.lineWidth = healthRatio < 0.3 ? 2.4 : 1.8;
+        ctx.beginPath();
+        ctx.moveTo(this.x - 42, this.y - 105);
+        ctx.lineTo(this.x - 28, this.y - 82);
+        ctx.lineTo(this.x - 36, this.y - 58);
+        if (healthRatio < 0.35) {
+          ctx.moveTo(this.x + 48, this.y - 118);
+          ctx.lineTo(this.x + 34, this.y - 90);
+          ctx.lineTo(this.x + 44, this.y - 68);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Diegetic shelter health bar above roof when damaged
+      if (healthRatio < 0.995) {
+        const barW = 112;
+        const barH = 7;
+        const bx = this.x - barW / 2;
+        const by = this.y - this.height - 14;
+        ctx.fillStyle = 'rgba(8, 14, 22, 0.82)';
+        ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
+        ctx.fillStyle = healthRatio < 0.3 ? '#e45c5c' : healthRatio < 0.6 ? '#ffba49' : '#58c28a';
+        ctx.fillRect(bx, by, barW * healthRatio, barH);
       }
     }
   }

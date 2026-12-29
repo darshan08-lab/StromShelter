@@ -59,10 +59,15 @@
       return 'Squall';
     }
 
-    update(dt, elapsedTime, viewportWidth, viewportHeight, particles, cameraX, activeStorm) {
-      // Storm ramps gently during active play and plateaus at intense gale
+    update(dt, elapsedTime, viewportWidth, viewportHeight, particles, cameraX, activeStorm, countdownProgress = null) {
+      // Storm ramps dynamically toward peak tempest as the countdown approaches zero
       if (activeStorm) {
-        this.intensity = Math.min(1, this.config.baseIntensity + elapsedTime * 0.0045);
+        if (countdownProgress !== null) {
+          const p = Math.max(0, Math.min(1, countdownProgress));
+          this.intensity = Math.min(1, this.config.baseIntensity + (1 - this.config.baseIntensity) * p);
+        } else {
+          this.intensity = Math.min(1, this.config.baseIntensity + elapsedTime * 0.0045);
+        }
       } else {
         this.intensity = this.config.baseIntensity;
       }
