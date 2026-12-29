@@ -444,12 +444,83 @@
       this.camera.focusImmediate(this.player.x, this.renderer.viewportWidth);
     }
 
+    toggleInventory() {
+      if (!this.ui.overlayInventory) return;
+      const isOpen = !this.ui.overlayInventory.classList.contains('hidden');
+      if (isOpen) {
+        this.audio.playClick();
+        this.ui.overlayInventory.classList.add('hidden');
+      } else if (this.state.is(ns.Config.STATES.PLAYING) || this.state.is(ns.Config.STATES.PAUSED)) {
+        this.audio.unlock();
+        this.audio.playClick();
+        this._renderInventoryPanel();
+        this.ui.overlayInventory.classList.remove('hidden');
+      }
+    }
+
+    _renderInventoryPanel() {
+      const grid = this.ui.inventoryGrid;
+      if (!grid) return;
+
+      const used = this.player.getBackpackCount();
+      const max = this.player.inventoryCapacity;
+      const pct = Math.min(100, Math.round((used / max) * 100));
+
+      if (this.ui.invCapacityText) {
+        this.ui.invCapacityText.textContent = `${used} / ${max}${used >= max ? ' (FULL)' : ''}`;
+      }
+      if (this.ui.invCapacityBar) {
+        this.ui.invCapacityBar.style.width = `${pct}%`;
+        this.ui.invCapacityBar.style.background =
+          pct >= 100
+            ? 'linear-gradient(90deg, #d9534f, #f08078)'
+            : pct >= 75
+              ? 'linear-gradient(90deg, #d97a26, #ffc45c)'
+              : 'linear-gradient(90deg, #4b8ec2, #8fd0f2)';
+      }
+
+      const defs = [
+        { key: 'wood', name: 'Wood', icon: '🪵', bag: this.player.inventory.wood || 0, reserve: this.player.storage.wood || 0 },
+        { key: 'stone', name: 'Stone', icon: '🪨', bag: this.player.inventory.stone || 0, reserve: this.player.storage.stone || 0 },
+        { key: 'leaves', name: 'Leaves', icon: '🍃', bag: this.player.inventory.leaves || 0, reserve: this.player.storage.leaves || 0 },
+        { key: 'supplies', name: 'Supplies', icon: '📦', bag: this.player.supplies || 0, reserve: this.player.storage.supplies || 0 },
+      ];
+
+      grid.innerHTML = '';
+      defs.forEach((item) => {
+        const slot = document.createElement('div');
+        slot.className = `inv-slot${item.reserve > 0 ? ' has-overflow' : ''}`;
+        slot.setAttribute('role', 'listitem');
+        slot.innerHTML = `
+          <div class="inv-icon" aria-hidden="true">${item.icon}</div>
+          <div class="inv-details">
+            <span class="inv-name">${item.name}</span>
+            <div class="inv-counts">
+              <span>Bag: ${item.bag}</span>
+              <span class="${item.reserve > 0 ? 'inv-overflow-badge' : ''}">Reserve: ${item.reserve}</span>
+            </div>
+          </div>
+        `;
+        grid.appendChild(slot);
+      });
+    }
+
     _bindUIEvents() {
       const on = (el, ev, fn) => {
         if (el) el.addEventListener(ev, fn);
       };
 
       on(this.ui.btnPlay, 'click', () => this.startGame());
+      on(this.ui.btnInventory, 'click', () => this.toggleInventory());
+      on(this.ui.btnInvClose, 'click', () => this.toggleInventory());
+      on(this.ui.btnInvDeposit, 'click', () => {
+        this.audio.playClick();
+        const moved = this.player.getBackpackCount();
+        this.player.depositAllToStorage();
+        this._renderInventoryPanel();
+        this._syncHUD();
+        this.showToast(moved > 0 ? `Deposited ${moved} items into Shelter Reserve.` : 'Backpack is already empty.');
+      });
       on(this.ui.btnLevels, 'click', () => this.openModal(this.ui.overlayLevels));
       on(this.ui.btnHowTo, 'click', () => this.openModal(this.ui.overlayHowTo));
       on(this.ui.btnSettings, 'click', () => this.openModal(this.ui.overlaySettings));
@@ -590,18 +661,28 @@
 
       if (interactable.type === 'crate') {
         interactable.target.collected = true;
-        this.player.supplies += 1;
+        const { storedInOverflow } = this.player.addItem('supplies', 1);
         this.audio.playPickup();
         this.particles.emitBurst(interactable.target.x, ns.Config.WORLD.groundY - 20, 16, '#ffd275');
-        this._spawnPopup(interactable.target.x, ns.Config.WORLD.groundY - 42, '+1 Supplies', '#ffd275');
-        this.showToast(`Supply crate collected (${this.player.supplies})`);
+        this._spawnPopup(
+          interactable.target.x,
+          ns.Config.WORLD.groundY - 42,
+          storedInOverflow ? '+1 Supplies (Reserve)' : '+1 Supplies',
+          '#ffd275'
+        );
+        this.showToast(
+          storedInOverflow
+            ? 'Backpack full — stored +1 Supplies in Shelter Reserve.'
+            : `Supply crate collected (${this.player.supplies})`
+        );
+        this._renderInventoryPanel();
         return;
       }
 
       if (interactable.type === 'resource') {
         const res = interactable.target;
         res.collected = true;
-        this.player.inventory[res.type] = (this.player.inventory[res.type] || 0) + 1;
+        const { storedInOverflow } = this.player.addItem(res.type, 1);
         this.audio.playPickup();
         const meta = {
           wood: { label: 'Wood', color: '#d4955a' },
@@ -609,8 +690,18 @@
           leaves: { label: 'Leaves', color: '#7ee096' },
         }[res.type] || { label: 'Material', color: '#ffd275' };
         this.particles.emitBurst(res.x, ns.Config.WORLD.groundY - 14, 12, meta.color);
-        this._spawnPopup(res.x, ns.Config.WORLD.groundY - 36, `+1 ${meta.label}`, meta.color);
-        this.showToast(`Collected ${meta.label} (${this.player.inventory[res.type]})`);
+        this._spawnPopup(
+          res.x,
+          ns.Config.WORLD.groundY - 36,
+          storedInOverflow ? `+1 ${meta.label} (Reserve)` : `+1 ${meta.label}`,
+          meta.color
+        );
+        this.showToast(
+          storedInOverflow
+            ? `Backpack full — stored +1 ${meta.label} in Shelter Reserve.`
+            : `Collected ${meta.label} (${this.player.inventory[res.type]})`
+        );
+        this._renderInventoryPanel();
         return;
       }
 
@@ -645,6 +736,7 @@
       // Global shortcuts
       if (this.input.wasPressed('mute')) this.toggleMute();
       if (this.input.wasPressed('debug')) this.toggleDebug();
+      if (this.input.wasPressed('inventory')) this.toggleInventory();
       if (this.input.wasPressed('pause')) {
         if (this.state.is(S.PLAYING) || this.state.is(S.PAUSED)) {
           this.togglePause();
@@ -819,10 +911,15 @@
       if (this.ui.barStamina) this.ui.barStamina.style.width = `${stamina}%`;
       if (this.ui.valStamina) this.ui.valStamina.textContent = `${stamina}%`;
 
-      if (this.ui.valWood) this.ui.valWood.textContent = String(this.player.inventory.wood);
-      if (this.ui.valStone) this.ui.valStone.textContent = String(this.player.inventory.stone);
-      if (this.ui.valLeaves) this.ui.valLeaves.textContent = String(this.player.inventory.leaves);
-      if (this.ui.valSupplies) this.ui.valSupplies.textContent = String(this.player.supplies);
+      if (this.ui.valWood) this.ui.valWood.textContent = String((this.player.inventory.wood || 0) + (this.player.storage.wood || 0));
+      if (this.ui.valStone) this.ui.valStone.textContent = String((this.player.inventory.stone || 0) + (this.player.storage.stone || 0));
+      if (this.ui.valLeaves) this.ui.valLeaves.textContent = String((this.player.inventory.leaves || 0) + (this.player.storage.leaves || 0));
+      if (this.ui.valSupplies) this.ui.valSupplies.textContent = String((this.player.supplies || 0) + (this.player.storage.supplies || 0));
+      if (this.ui.invBtnLabel) {
+        const used = this.player.getBackpackCount();
+        const max = this.player.inventoryCapacity;
+        this.ui.invBtnLabel.textContent = `Inv ${used}/${max}`;
+      }
       if (this.ui.stormLabel) this.ui.stormLabel.textContent = this.weather.getSeverityLabel();
       if (this.ui.stormDot) {
         this.ui.stormDot.classList.toggle('severe', this.weather.intensity >= 0.72);

@@ -74,6 +74,9 @@
             <span id="val-supplies">0</span>
           </div>
         </div>
+        <button id="btn-inventory" class="icon-btn" type="button" title="Toggle Inventory (I)" aria-label="Toggle Inventory">
+          <span id="inv-btn-label">Inv 0/8</span>
+        </button>
         <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio (M)" aria-label="Toggle Audio">
           <span id="mute-label">SFX On</span>
         </button>
@@ -267,6 +270,33 @@
         <p class="muted-text">Thanks for playing Strom Shelter. You may close this browser tab or return to the menu anytime.</p>
         <div class="menu-actions stacked">
           <button id="btn-exit-return" class="btn btn-primary" type="button">Return to Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Inventory & Overflow Storage Modal (toggle with I) -->
+    <section id="overlay-inventory" class="overlay hidden" aria-label="Inventory">
+      <div class="overlay-card modal-wide">
+        <p class="eyebrow">Backpack &amp; Camp Storage</p>
+        <h2 class="overlay-title">Inventory</h2>
+        <div class="inv-capacity-wrap">
+          <div class="inv-capacity-head">
+            <span>Backpack Capacity</span>
+            <span id="inv-capacity-text">0 / 8</span>
+          </div>
+          <div class="stat-track inv-track">
+            <div id="inv-capacity-bar" class="stat-fill fill-stamina" style="width: 0%"></div>
+          </div>
+          <p class="muted-text inv-note">Items gathered beyond backpack capacity are automatically stored in the Shelter Reserve.</p>
+        </div>
+
+        <div id="inventory-grid" class="inv-grid" role="list">
+          <!-- Populated dynamically by js/game/game.js -->
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-inv-deposit" class="btn btn-secondary" type="button">Deposit All to Reserve</button>
+          <button id="btn-inv-close" class="btn btn-primary" type="button">Close (I)</button>
         </div>
       </div>
     </section>

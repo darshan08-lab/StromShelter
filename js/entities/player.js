@@ -21,9 +21,50 @@
         stone: 0,
         leaves: 0,
       };
+      this.inventoryCapacity = 8;
+      this.storage = {
+        wood: 0,
+        stone: 0,
+        leaves: 0,
+        supplies: 0,
+      };
 
       this._walkCycle = 0;
       this._stepTimer = 0;
+    }
+
+    getBackpackCount() {
+      return (
+        (this.inventory.wood || 0) +
+        (this.inventory.stone || 0) +
+        (this.inventory.leaves || 0) +
+        (this.supplies || 0)
+      );
+    }
+
+    addItem(type, amount = 1) {
+      const current = this.getBackpackCount();
+      if (current < this.inventoryCapacity) {
+        const fit = Math.min(amount, this.inventoryCapacity - current);
+        const overflow = amount - fit;
+        if (type === 'supplies') this.supplies += fit;
+        else this.inventory[type] = (this.inventory[type] || 0) + fit;
+        if (overflow > 0) this.storage[type] = (this.storage[type] || 0) + overflow;
+        return { storedInOverflow: overflow > 0 };
+      }
+      this.storage[type] = (this.storage[type] || 0) + amount;
+      return { storedInOverflow: true };
+    }
+
+    depositAllToStorage() {
+      this.storage.wood += this.inventory.wood || 0;
+      this.storage.stone += this.inventory.stone || 0;
+      this.storage.leaves += this.inventory.leaves || 0;
+      this.storage.supplies += this.supplies || 0;
+      this.inventory.wood = 0;
+      this.inventory.stone = 0;
+      this.inventory.leaves = 0;
+      this.supplies = 0;
     }
 
     reset() {
@@ -40,6 +81,12 @@
         wood: 0,
         stone: 0,
         leaves: 0,
+      };
+      this.storage = {
+        wood: 0,
+        stone: 0,
+        leaves: 0,
+        supplies: 0,
       };
       this._walkCycle = 0;
       this._stepTimer = 0;
