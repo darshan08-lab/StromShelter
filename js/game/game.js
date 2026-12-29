@@ -127,10 +127,13 @@
           name: 'Iron Ravine',
           difficulty: 'Hard',
           badgeClass: 'hard',
-          description: 'A relentless gale tests every timber beam. Stay sharp and move fast.',
+          description: 'Relentless gale, tight 4-item limit, and 2 required shelter components to endure.',
           targetSeconds: 70,
           baseIntensity: 0.78,
+          windScale: 1.65,
           startingIntegrity: 75,
+          bagLimit: 4,
+          minBuilt: 2,
           crates: [280, 760, 1620, 2100],
         },
         {
@@ -138,10 +141,13 @@
           name: 'Eye of the Tempest',
           difficulty: 'Hard',
           badgeClass: 'hard',
-          description: 'The final fury of the storm. Endure the lightning and survive until dawn.',
+          description: 'Final storm: extreme 1.85x winds, heavy rain, lightning hazards, and 2+ shelter builds required.',
           targetSeconds: 80,
           baseIntensity: 0.88,
+          windScale: 1.85,
           startingIntegrity: 70,
+          bagLimit: 4,
+          minBuilt: 2,
           crates: [280, 790, 1620, 2120],
         },
       ];
@@ -497,12 +503,18 @@
       this.switches = lvl.id >= 1
         ? [{ id: 0, x: 1410, gateX: 1510, activated: false, label: 'Flip Gate Switch' }]
         : [];
-      this.hazards = lvl.id >= 3
+      this.hazards = lvl.id >= 5
         ? [
-            { x: 560, radius: 52, dps: 12 },
-            { x: 1720, radius: 56, dps: 14 },
+            { x: 460, radius: 56, dps: 16 },
+            { x: 860, radius: 50, dps: 18 },
+            { x: 1760, radius: 60, dps: 20 },
           ]
-        : [];
+        : lvl.id >= 3
+          ? [
+              { x: 560, radius: 52, dps: 12 },
+              { x: 1720, radius: 56, dps: 14 },
+            ]
+          : [];
       this._spawnCrates();
       this.camera.focusImmediate(this.player.x, this.renderer.viewportWidth);
     }
