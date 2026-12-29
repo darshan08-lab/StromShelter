@@ -29,30 +29,78 @@
       this._toastTimer = 0;
       this._hudSyncTimer = 0;
 
-      // Playable storm zones for Level Selection
+      // Six playable storm levels (2 Easy, 2 Medium, 2 Hard)
       this.levels = [
         {
           id: 0,
           name: 'Outer Ridge',
-          baseIntensity: 0.42,
+          difficulty: 'Easy',
+          badgeClass: 'easy',
+          description: 'Gentle squall along the clearing edge. Gather supplies and hold out through the night.',
+          targetSeconds: 30,
+          baseIntensity: 0.38,
           startingIntegrity: 100,
           crates: [360, 620, 860, 1520, 1790, 2060],
         },
         {
           id: 1,
-          name: 'Hollow Pines',
-          baseIntensity: 0.62,
-          startingIntegrity: 85,
-          crates: [320, 740, 1560, 1860, 2140],
+          name: 'Timber Trail',
+          difficulty: 'Easy',
+          badgeClass: 'easy',
+          description: 'Rising gusts rattle the pines. Keep your lantern lit while scavenging.',
+          targetSeconds: 40,
+          baseIntensity: 0.48,
+          startingIntegrity: 95,
+          crates: [340, 680, 900, 1500, 1820, 2100],
         },
         {
           id: 2,
+          name: 'Hollow Pines',
+          difficulty: 'Medium',
+          badgeClass: 'medium',
+          description: 'Dense fog and heavy rain deepen the chill. Repair the shelter regularly.',
+          targetSeconds: 50,
+          baseIntensity: 0.58,
+          startingIntegrity: 88,
+          crates: [320, 740, 1560, 1860, 2140],
+        },
+        {
+          id: 3,
+          name: 'Crag Watch',
+          difficulty: 'Medium',
+          badgeClass: 'medium',
+          description: 'Sweeping crosswinds batter the roof with frequent lightning strikes.',
+          targetSeconds: 60,
+          baseIntensity: 0.68,
+          startingIntegrity: 82,
+          crates: [300, 710, 1580, 1900, 2160],
+        },
+        {
+          id: 4,
+          name: 'Iron Ravine',
+          difficulty: 'Hard',
+          badgeClass: 'hard',
+          description: 'A relentless gale tests every timber beam. Stay sharp and move fast.',
+          targetSeconds: 70,
+          baseIntensity: 0.78,
+          startingIntegrity: 75,
+          crates: [280, 760, 1620, 2100],
+        },
+        {
+          id: 5,
           name: 'Eye of the Tempest',
-          baseIntensity: 0.82,
+          difficulty: 'Hard',
+          badgeClass: 'hard',
+          description: 'The final fury of the storm. Endure the lightning and survive until dawn.',
+          targetSeconds: 80,
+          baseIntensity: 0.88,
           startingIntegrity: 70,
           crates: [280, 790, 1620, 2120],
         },
       ];
+      const progress = this._loadProgress();
+      this.unlockedLevel = progress.unlockedLevel;
+      this.completedLevels = new Set(progress.completedLevels);
       this.selectedLevelIndex = 0;
 
       // User preferences (persisted in localStorage)
@@ -116,30 +164,129 @@
       return this.levels[this.selectedLevelIndex] || this.levels[0];
     }
 
+    _loadProgress() {
+      const defaults = { unlockedLevel: 0, completedLevels: [] };
+      try {
+        const raw = window.localStorage.getItem('stromShelter.progress');
+        if (!raw) return defaults;
+        const parsed = JSON.parse(raw);
+        return {
+          unlockedLevel: Math.max(0, Math.min(this.levels.length - 1, Number(parsed.unlockedLevel) || 0)),
+          completedLevels: Array.isArray(parsed.completedLevels) ? parsed.completedLevels : [],
+        };
+      } catch (_err) {
+        return defaults;
+      }
+    }
+
+    _saveProgress() {
+      try {
+        window.localStorage.setItem(
+          'stromShelter.progress',
+          JSON.stringify({
+            unlockedLevel: this.unlockedLevel,
+            completedLevels: Array.from(this.completedLevels),
+          })
+        );
+      } catch (_err) {
+        // Ignore storage errors
+      }
+    }
+
+    _renderLevelGrid() {
+      const grid = this.ui.levelGrid;
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      this.levels.forEach((lvl) => {
+        const isUnlocked = lvl.id <= this.unlockedLevel;
+        const isCompleted = this.completedLevels.has(lvl.id);
+        const isSelected = lvl.id === this.selectedLevelIndex;
+
+        const card = document.createElement('div');
+        card.className = `level-card${isSelected && isUnlocked ? ' selected' : ''}${isUnlocked ? '' : ' locked'}`;
+        card.setAttribute('role', 'listitem');
+        card.setAttribute('data-level', String(lvl.id));
+
+        const statusClass = isCompleted ? 'completed' : isUnlocked ? 'unlocked' : 'locked';
+        const statusText = isCompleted ? 'Completed' : isUnlocked ? 'Unlocked' : 'Locked';
+
+        card.innerHTML = `
+          <div class="level-card-head">
+            <span class="level-title">${lvl.id + 1}. ${lvl.name}</span>
+            <div class="level-badges">
+              <span class="level-badge ${lvl.badgeClass}">${lvl.difficulty}</span>
+              <span class="level-status ${statusClass}">${statusText}</span>
+            </div>
+          </div>
+          <p class="level-desc">${lvl.description}</p>
+          <div class="level-meta">
+            <span>Goal ${this._formatTime(lvl.targetSeconds)}</span>
+            <span>Integrity ${lvl.startingIntegrity}%</span>
+            <span>${lvl.crates.length} Crates</span>
+          </div>
+        `;
+
+        if (isUnlocked) {
+          card.style.cursor = 'pointer';
+          card.addEventListener('click', () => {
+            this.audio.unlock();
+            this.audio.playClick();
+            this.selectLevel(lvl.id);
+          });
+        }
+
+        if (isCompleted) {
+          const replayBtn = document.createElement('button');
+          replayBtn.type = 'button';
+          replayBtn.className = 'btn-replay';
+          replayBtn.textContent = 'Replay Level';
+          replayBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            this.selectLevel(lvl.id);
+            this.closeModals();
+            this.startGame();
+          });
+          card.appendChild(replayBtn);
+        }
+
+        grid.appendChild(card);
+      });
+    }
+
     selectLevel(index) {
       const clamped = Math.max(0, Math.min(this.levels.length - 1, Number(index) || 0));
+      if (clamped > this.unlockedLevel) {
+        this.showToast('Complete the previous level to unlock this zone.');
+        return;
+      }
       this.selectedLevelIndex = clamped;
       const lvl = this._getCurrentLevel();
-      if (this.ui.menuLevelName) this.ui.menuLevelName.textContent = lvl.name;
-      document.querySelectorAll('.level-card').forEach((card) => {
-        card.classList.toggle('selected', Number(card.getAttribute('data-level')) === clamped);
-      });
+      if (this.ui.menuLevelName) this.ui.menuLevelName.textContent = `${lvl.name} (${lvl.difficulty})`;
+      this._renderLevelGrid();
     }
 
     openModal(modalEl) {
       this.audio.unlock();
       this.audio.playClick();
       this.closeModals();
+      if (modalEl === this.ui.overlayLevels) {
+        this._renderLevelGrid();
+      }
       if (modalEl) modalEl.classList.remove('hidden');
       if (this.ui.overlayMenu) this.ui.overlayMenu.classList.add('hidden');
     }
 
     closeModals() {
-      [this.ui.overlayLevels, this.ui.overlayHowTo, this.ui.overlaySettings, this.ui.overlayExit].forEach(
-        (el) => {
-          if (el) el.classList.add('hidden');
-        }
-      );
+      [
+        this.ui.overlayLevels,
+        this.ui.overlayHowTo,
+        this.ui.overlaySettings,
+        this.ui.overlayExit,
+        this.ui.overlayVictory,
+      ].forEach((el) => {
+        if (el) el.classList.add('hidden');
+      });
       if (this.state.is(ns.Config.STATES.MENU) && this.ui.overlayMenu) {
         this.ui.overlayMenu.classList.remove('hidden');
       }
@@ -281,12 +428,20 @@
         this.closeModals();
         this.startGame();
       });
-      document.querySelectorAll('.level-card').forEach((card) => {
-        card.addEventListener('click', () => {
-          this.audio.unlock();
-          this.audio.playClick();
-          this.selectLevel(card.getAttribute('data-level'));
-        });
+
+      on(this.ui.btnVictoryNext, 'click', () => {
+        const nextIndex = Math.min(this.levels.length - 1, this.selectedLevelIndex + 1);
+        this.selectLevel(nextIndex);
+        this.closeModals();
+        this.startGame();
+      });
+      on(this.ui.btnVictoryReplay, 'click', () => {
+        this.closeModals();
+        this.restartGame();
+      });
+      on(this.ui.btnVictoryLevels, 'click', () => {
+        this.state.setState(ns.Config.STATES.MENU);
+        this.openModal(this.ui.overlayLevels);
       });
 
       on(this.ui.btnHowToBack, 'click', () => {
@@ -477,6 +632,35 @@
           this.showToast('Fresh supplies washed into the clearing!');
         }
 
+        // Check level completion (unlock next level & show victory screen)
+        const currentLvl = this._getCurrentLevel();
+        if (this.elapsedTime >= currentLvl.targetSeconds) {
+          this.completedLevels.add(currentLvl.id);
+          const hasNext = currentLvl.id + 1 < this.levels.length;
+          if (hasNext && this.unlockedLevel < currentLvl.id + 1) {
+            this.unlockedLevel = currentLvl.id + 1;
+          }
+          this._saveProgress();
+          this._renderLevelGrid();
+
+          if (this.ui.victoryTitle) {
+            this.ui.victoryTitle.textContent = `${currentLvl.name} Complete!`;
+          }
+          if (this.ui.victorySummary) {
+            this.ui.victorySummary.textContent = hasNext
+              ? `You survived ${this._formatTime(currentLvl.targetSeconds)}. Level ${currentLvl.id + 2} (${this.levels[currentLvl.id + 1].name}) is now unlocked!`
+              : `You weathered the final storm (${this._formatTime(currentLvl.targetSeconds)}) and conquered Strom Shelter!`;
+          }
+          if (this.ui.btnVictoryNext) {
+            this.ui.btnVictoryNext.classList.toggle('hidden', !hasNext);
+          }
+          this.audio.playPickup();
+          this.state.setState(S.PAUSED);
+          if (this.ui.overlayPause) this.ui.overlayPause.classList.add('hidden');
+          if (this.ui.overlayVictory) this.ui.overlayVictory.classList.remove('hidden');
+          return;
+        }
+
         // Check game over conditions
         if (this.player.warmth <= 0 || this.shelter.integrity <= 0) {
           if (this.ui.gameOverSummary) {
@@ -566,7 +750,10 @@
       if (this.ui.stormDot) {
         this.ui.stormDot.classList.toggle('severe', this.weather.intensity >= 0.72);
       }
-      if (this.ui.hudTime) this.ui.hudTime.textContent = this._formatTime(this.elapsedTime);
+      if (this.ui.hudTime) {
+        const lvl = this._getCurrentLevel();
+        this.ui.hudTime.textContent = `${this._formatTime(this.elapsedTime)} / ${this._formatTime(lvl.targetSeconds)}`;
+      }
 
       if (this.debugVisible && this.ui.debugOutput) {
         this.ui.debugOutput.textContent = [

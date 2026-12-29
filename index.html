@@ -152,54 +152,20 @@
       </div>
     </section>
 
-    <!-- Level Selection Modal -->
+    <!-- Level Selection Modal (6 playable levels, dynamically rendered) -->
     <section id="overlay-levels" class="overlay hidden" aria-label="Level selection">
-      <div class="overlay-card modal-wide">
+      <div class="overlay-card modal-levels">
         <p class="eyebrow">Choose Your Zone</p>
         <h2 class="overlay-title">Level Selection</h2>
-        <p class="muted-text">Each storm zone alters wind strength, starting shelter integrity, and supply availability.</p>
+        <p class="muted-text">Complete each storm zone to unlock the next. Replay any completed level anytime.</p>
 
-        <div class="level-grid" role="list">
-          <button class="level-card selected" type="button" data-level="0" role="listitem">
-            <div class="level-card-head">
-              <span class="level-title">1. Outer Ridge</span>
-              <span class="level-badge easy">Calm Squall</span>
-            </div>
-            <p class="level-desc">Gentle rain and extra supply crates. Ideal for learning the shelter loop.</p>
-            <div class="level-meta">
-              <span>Integrity 100%</span>
-              <span>6 Crates</span>
-            </div>
-          </button>
-
-          <button class="level-card" type="button" data-level="1" role="listitem">
-            <div class="level-card-head">
-              <span class="level-title">2. Hollow Pines</span>
-              <span class="level-badge medium">Heavy Gale</span>
-            </div>
-            <p class="level-desc">Stronger wind gusts and faster warmth loss deep inside the dark forest.</p>
-            <div class="level-meta">
-              <span>Integrity 85%</span>
-              <span>5 Crates</span>
-            </div>
-          </button>
-
-          <button class="level-card" type="button" data-level="2" role="listitem">
-            <div class="level-card-head">
-              <span class="level-title">3. Eye of the Tempest</span>
-              <span class="level-badge hard">Extreme</span>
-            </div>
-            <p class="level-desc">Relentless lightning and brutal storm damage. Only the prepared endure.</p>
-            <div class="level-meta">
-              <span>Integrity 70%</span>
-              <span>4 Crates</span>
-            </div>
-          </button>
+        <div id="level-grid" class="level-grid" role="list">
+          <!-- Populated dynamically by js/game/game.js -->
         </div>
 
         <div class="modal-actions">
           <button id="btn-levels-back" class="btn btn-ghost" type="button">Back</button>
-          <button id="btn-levels-play" class="btn btn-primary" type="button">Deploy to Zone</button>
+          <button id="btn-levels-play" class="btn btn-primary" type="button">Play Selected</button>
         </div>
       </div>
     </section>
@@ -301,6 +267,20 @@
           <button id="btn-resume" class="btn btn-primary" type="button">Resume</button>
           <button id="btn-restart" class="btn btn-secondary" type="button">Restart</button>
           <button id="btn-quit" class="btn btn-ghost" type="button">Return to Title</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Level Complete / Victory Overlay -->
+    <section id="overlay-victory" class="overlay hidden" aria-label="Level complete">
+      <div class="overlay-card">
+        <p class="eyebrow">Dawn Breaks</p>
+        <h2 id="victory-title" class="overlay-title">Level Complete!</h2>
+        <p id="victory-summary" class="muted-text">You survived the storm and unlocked the next zone.</p>
+        <div class="menu-actions stacked">
+          <button id="btn-victory-next" class="btn btn-primary" type="button">Next Level</button>
+          <button id="btn-victory-replay" class="btn btn-secondary" type="button">Replay Level</button>
+          <button id="btn-victory-levels" class="btn btn-ghost" type="button">Level Selection</button>
         </div>
       </div>
     </section>

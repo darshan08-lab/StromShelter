@@ -358,6 +358,14 @@
   gap: 16px;
 }
 
+.modal-levels {
+  max-width: 860px;
+  text-align: left;
+  gap: 16px;
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
 .modal-actions {
   display: flex;
   justify-content: flex-end;
@@ -365,7 +373,7 @@
   margin-top: 6px;
 }
 
-/* Level Selection Grid */
+/* Level Selection Grid (6 levels: 3 columns on desktop) */
 .level-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -380,26 +388,83 @@
   padding: 14px;
   text-align: left;
   border-radius: var(--radius-md);
-  background: rgba(18, 29, 44, 0.76);
+  background: rgba(18, 29, 44, 0.78);
   border: 1px solid var(--border-subtle);
   transition: border-color 150ms ease, background-color 150ms ease, transform 120ms ease;
 }
 
-.level-card:hover {
+.level-card:not(.locked):hover {
   border-color: rgba(255, 186, 73, 0.45);
   transform: translateY(-2px);
 }
 
 .level-card.selected {
-  background: rgba(34, 48, 66, 0.92);
+  background: rgba(34, 48, 66, 0.94);
   border-color: var(--accent-amber);
   box-shadow: 0 0 0 1px rgba(255, 186, 73, 0.35), 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+.level-card.locked {
+  opacity: 0.56;
+  cursor: not-allowed;
+  background: rgba(11, 18, 28, 0.65);
 }
 
 .level-card-head {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.level-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.level-status {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.level-status.unlocked {
+  background: rgba(121, 188, 224, 0.16);
+  color: #9dd4f0;
+}
+
+.level-status.locked {
+  background: rgba(148, 163, 184, 0.14);
+  color: #94a3b8;
+}
+
+.level-status.completed {
+  background: rgba(88, 194, 138, 0.2);
+  color: #7ee3ab;
+}
+
+.btn-replay {
+  width: 100%;
+  margin-top: 4px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(255, 186, 73, 0.42);
+  background: rgba(255, 186, 73, 0.12);
+  color: var(--accent-amber);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.btn-replay:hover {
+  background: rgba(255, 186, 73, 0.24);
+  border-color: var(--accent-amber);
 }
 
 .level-title {
