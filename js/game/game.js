@@ -25,6 +25,7 @@
 
       this.crates = [];
       this.resources = [];
+      this.switches = [];
       this.popups = [];
       this.elapsedTime = 0;
       this.score = 0;
@@ -85,11 +86,12 @@
           name: 'Timber Trail',
           difficulty: 'Easy',
           badgeClass: 'easy',
-          description: 'Rising gusts rattle the pines. Keep your lantern lit while scavenging.',
-          targetSeconds: 40,
-          baseIntensity: 0.48,
-          startingIntegrity: 95,
-          crates: [340, 680, 900, 1500, 1820, 2100],
+          description: 'Strict 5-item bag limit and a locked storm gate. Flip the switch to unlock bonus resources.',
+          targetSeconds: 60,
+          baseIntensity: 0.50,
+          startingIntegrity: 92,
+          bagLimit: 5,
+          crates: [340, 680, 900, 1680, 1920, 2140],
         },
         {
           id: 2,
@@ -484,6 +486,10 @@
       this.shelter.reset();
       this.shelter.integrity = lvl.startingIntegrity;
       this.player.reset();
+      this.player.inventoryCapacity = lvl.bagLimit || 8;
+      this.switches = lvl.id >= 1
+        ? [{ id: 0, x: 1410, gateX: 1510, activated: false, label: 'Flip Gate Switch' }]
+        : [];
       this._spawnCrates();
       this.camera.focusImmediate(this.player.x, this.renderer.viewportWidth);
     }
@@ -832,6 +838,12 @@
         return { type: 'exit', label: 'Step Outside' };
       }
 
+      for (const sw of this.switches) {
+        if (!sw.activated && Math.abs(this.player.x - sw.x) < 58) {
+          return { type: 'switch', target: sw, label: sw.label || 'Activate Switch' };
+        }
+      }
+
       for (const crate of this.crates) {
         if (!crate.collected && Math.abs(this.player.x - crate.x) < 58) {
           return { type: 'crate', target: crate, label: 'Collect Supplies' };
@@ -858,6 +870,16 @@
     _handleInteraction(interactable) {
       if (!interactable) return;
       this.audio.unlock();
+
+      if (interactable.type === 'switch') {
+        const sw = interactable.target;
+        sw.activated = true;
+        this.audio.playDoor(true);
+        this.particles.emitBurst(sw.gateX, ns.Config.WORLD.groundY - 48, 22, '#6ad99b');
+        this._spawnPopup(sw.x, ns.Config.WORLD.groundY - 56, 'Gate Unlocked!', '#6ad99b');
+        this.showToast('Gate unlocked! Eastern resource zone accessible.');
+        return;
+      }
 
       if (interactable.type === 'crate') {
         interactable.target.collected = true;
@@ -977,13 +999,19 @@
           this._handleInteraction(interactable);
         }
 
+        const obstacles = this.renderer.getSolidObstacles();
+        for (const sw of this.switches) {
+          if (!sw.activated) {
+            obstacles.push({ type: 'gate', x: sw.gateX, halfWidth: 14 });
+          }
+        }
         this.player.update(
           dt,
           this.input,
           this.shelter,
           this.weather.intensity,
           this.audio,
-          this.renderer.getSolidObstacles()
+          obstacles
         );
         const protection = this.buildComponents
           .filter((c) => c.built)
@@ -1100,6 +1128,7 @@
         player: this.player,
         crates: this.crates,
         resources: this.resources,
+        switches: this.switches,
         popups: this.popups,
         particles: this.particles,
         elapsedTime: this.elapsedTime,

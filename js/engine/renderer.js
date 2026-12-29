@@ -105,7 +105,7 @@
       const ctx = this.ctx;
       const vw = this.viewportWidth;
       const vh = this.viewportHeight;
-      const { camera, weather, shelter, player, crates, resources, popups, particles, elapsedTime } = scene;
+      const { camera, weather, shelter, player, crates, resources, switches, popups, particles, elapsedTime } = scene;
       const groundScreenY = Math.round(vh * 0.78);
       const worldOffsetY = groundScreenY - ns.Config.WORLD.groundY;
 
@@ -157,6 +157,11 @@
           if (!res.collected) {
             this._drawResource(ctx, res, elapsedTime);
           }
+        }
+      }
+      if (switches) {
+        for (const sw of switches) {
+          this._drawSwitchAndGate(ctx, sw, elapsedTime);
         }
       }
 
@@ -454,6 +459,55 @@
       ctx.quadraticCurveTo(cx + lean * 0.7, groundY - 18 * flicker, cx + 5, groundY - 4);
       ctx.closePath();
       ctx.fill();
+    }
+
+    _drawSwitchAndGate(ctx, sw, time) {
+      const groundY = ns.Config.WORLD.groundY;
+      const pulse = 0.7 + Math.sin(time * 4.5) * 0.3;
+      const activeColor = sw.activated ? '#6ad99b' : '#ffba49';
+
+      // Environmental lever switch pedestal
+      ctx.save();
+      ctx.fillStyle = '#253240';
+      ctx.fillRect(sw.x - 10, groundY - 26, 20, 28);
+      ctx.strokeStyle = activeColor;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(sw.x, groundY - 22);
+      ctx.lineTo(sw.x + (sw.activated ? 12 : -12), groundY - 40);
+      ctx.stroke();
+
+      // Switch beacon orb
+      ctx.fillStyle = activeColor;
+      ctx.shadowBlur = 12 * pulse;
+      ctx.shadowColor = activeColor;
+      ctx.beginPath();
+      ctx.arc(sw.x + (sw.activated ? 12 : -12), groundY - 40, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Locked wooden/steel barricade gate
+      if (!sw.activated) {
+        ctx.save();
+        ctx.fillStyle = '#2d3748';
+        ctx.fillRect(sw.gateX - 10, groundY - 92, 20, 94);
+        ctx.strokeStyle = '#ffba49';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(sw.gateX - 10, groundY - 92, 20, 94);
+        // Hazard stripes
+        ctx.strokeStyle = 'rgba(255, 186, 73, 0.6)';
+        ctx.beginPath();
+        ctx.moveTo(sw.gateX - 9, groundY - 70);
+        ctx.lineTo(sw.gateX + 9, groundY - 56);
+        ctx.moveTo(sw.gateX - 9, groundY - 44);
+        ctx.lineTo(sw.gateX + 9, groundY - 30);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        // Raised open gate indicator
+        ctx.fillStyle = 'rgba(106, 217, 155, 0.25)';
+        ctx.fillRect(sw.gateX - 4, groundY - 92, 8, 92);
+      }
     }
 
     _drawResource(ctx, res, time) {
