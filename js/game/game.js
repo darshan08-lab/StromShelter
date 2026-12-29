@@ -30,6 +30,8 @@
       this.score = 0;
       this.gatherScore = 0;
       this.buildScore = 0;
+      this.tutorialStep = 0;
+      this.tutorialDismissed = false;
 
       // Constructible shelter components (each material combo provides a protection level)
       this.buildComponents = [
@@ -72,9 +74,9 @@
           name: 'Outer Ridge',
           difficulty: 'Easy',
           badgeClass: 'easy',
-          description: 'Gentle squall along the clearing edge. Gather supplies and hold out through the night.',
-          targetSeconds: 30,
-          baseIntensity: 0.38,
+          description: 'Guided first level with extra time and generous materials to learn gathering, inventory, and building.',
+          targetSeconds: 90,
+          baseIntensity: 0.32,
           startingIntegrity: 100,
           crates: [360, 620, 860, 1520, 1790, 2060],
         },
@@ -470,6 +472,8 @@
       this.score = 0;
       this.gatherScore = 0;
       this.buildScore = 0;
+      this.tutorialStep = 0;
+      this.tutorialDismissed = false;
       this.popups = [];
       this.particles.clear();
       this.buildComponents.forEach((c) => {
@@ -527,6 +531,7 @@
       this._renderBuildPanel();
       this._renderInventoryPanel();
       this._syncHUD();
+      this._advanceTutorial(3);
     }
 
     toggleBuild() {
@@ -613,6 +618,7 @@
         this.audio.playClick();
         this._renderInventoryPanel();
         this.ui.overlayInventory.classList.remove('hidden');
+        this._advanceTutorial(2);
       }
     }
 
@@ -663,12 +669,46 @@
       });
     }
 
+    _advanceTutorial(completedStep) {
+      if (this.tutorialDismissed || this._getCurrentLevel().id !== 0) return;
+      if (this.tutorialStep === completedStep) {
+        this.tutorialStep += 1;
+        this._syncTutorial();
+      }
+    }
+
+    _syncTutorial() {
+      const banner = this.ui.tutorialBanner;
+      if (!banner) return;
+      const show =
+        !this.tutorialDismissed &&
+        this._getCurrentLevel().id === 0 &&
+        this.state.is(ns.Config.STATES.PLAYING);
+      banner.classList.toggle('hidden', !show);
+      if (!show) return;
+
+      const steps = [
+        { label: 'Step 1/4', text: 'Use A / D or Arrow keys to move through the forest clearing.' },
+        { label: 'Step 2/4', text: 'Walk near a glowing Wood, Stone, or Leaf pickup and press E to gather it.' },
+        { label: 'Step 3/4', text: 'Press I (or click Inv) to manage your Backpack and Shelter Reserve.' },
+        { label: 'Step 4/4', text: 'Press B (or click Build) to construct Walls, Roof, or Supports.' },
+        { label: 'Ready!', text: 'Great job! Stay warm and survive until the storm countdown reaches 00:00.' },
+      ];
+      const current = steps[Math.min(this.tutorialStep, steps.length - 1)];
+      if (this.ui.tutorialStepLabel) this.ui.tutorialStepLabel.textContent = current.label;
+      if (this.ui.tutorialText) this.ui.tutorialText.textContent = current.text;
+    }
+
     _bindUIEvents() {
       const on = (el, ev, fn) => {
         if (el) el.addEventListener(ev, fn);
       };
 
       on(this.ui.btnPlay, 'click', () => this.startGame());
+      on(this.ui.btnTutorialDismiss, 'click', () => {
+        this.tutorialDismissed = true;
+        this._syncTutorial();
+      });
       on(this.ui.btnBuild, 'click', () => this.toggleBuild());
       on(this.ui.btnBuildClose, 'click', () => this.toggleBuild());
       on(this.ui.btnInventory, 'click', () => this.toggleInventory());
@@ -837,6 +877,7 @@
             : `Supply crate collected (${this.player.supplies})`
         );
         this._renderInventoryPanel();
+        this._advanceTutorial(1);
         return;
       }
 
@@ -864,6 +905,7 @@
             : `Collected ${meta.label} (${this.player.inventory[res.type]})`
         );
         this._renderInventoryPanel();
+        this._advanceTutorial(1);
         return;
       }
 
@@ -919,6 +961,10 @@
 
       if (isPlaying) {
         this.elapsedTime += dt;
+        this._syncTutorial();
+        if (Math.abs(this.player.vx) > 25) {
+          this._advanceTutorial(0);
+        }
 
         if (this.input.wasPressed('lantern') && !this.player.insideShelter) {
           const on = this.player.toggleLantern();
