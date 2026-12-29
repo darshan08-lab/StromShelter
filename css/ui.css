@@ -1042,6 +1042,64 @@
   }
 }
 
+/* --- Responsive: Tablets & Mobile (Windows, macOS, Android, iOS) --- */
+.hud {
+  padding-top: max(12px, env(safe-area-inset-top));
+  padding-left: max(14px, env(safe-area-inset-left));
+  padding-right: max(14px, env(safe-area-inset-right));
+}
+
+.touch-controls {
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+}
+
+@media (max-width: 1024px) {
+  .hud {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .stat-track {
+    width: 52px;
+  }
+}
+
+@media (max-width: 640px) {
+  .hud-stats {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .hud-center {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .storm-badge {
+    font-size: 0.68rem;
+    padding: 5px 10px;
+    gap: 6px;
+  }
+
+  .resource-strip {
+    flex-wrap: wrap;
+  }
+
+  .icon-btn {
+    padding: 8px 11px;
+    min-height: 36px;
+  }
+
+  .touch-btn {
+    width: 60px;
+    height: 60px;
+    font-size: 1.25rem;
+  }
+}
+
 /* --- Toast notification --- */
 .toast {
   position: absolute;
