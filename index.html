@@ -74,6 +74,9 @@
             <span id="val-supplies">0</span>
           </div>
         </div>
+        <button id="btn-build" class="icon-btn" type="button" title="Build Shelter (B)" aria-label="Build Shelter">
+          <span id="build-btn-label">Build 0/3</span>
+        </button>
         <button id="btn-inventory" class="icon-btn" type="button" title="Toggle Inventory (I)" aria-label="Toggle Inventory">
           <span id="inv-btn-label">Inv 0/8</span>
         </button>
@@ -270,6 +273,31 @@
         <p class="muted-text">Thanks for playing Strom Shelter. You may close this browser tab or return to the menu anytime.</p>
         <div class="menu-actions stacked">
           <button id="btn-exit-return" class="btn btn-primary" type="button">Return to Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Shelter Building Modal (toggle with B) -->
+    <section id="overlay-build" class="overlay hidden" aria-label="Shelter construction">
+      <div class="overlay-card modal-wide">
+        <p class="eyebrow">Shelter Engineering</p>
+        <h2 class="overlay-title">Construct Shelter</h2>
+        <div class="inv-capacity-wrap">
+          <div class="inv-capacity-head">
+            <span>Construction Progress</span>
+            <span id="build-progress-text">0 / 3 Components (0%)</span>
+          </div>
+          <div class="stat-track inv-track">
+            <div id="build-progress-bar" class="stat-fill fill-integrity" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div id="build-grid" class="build-grid" role="list">
+          <!-- Populated dynamically by js/game/game.js -->
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-build-close" class="btn btn-primary" type="button">Close (B)</button>
         </div>
       </div>
     </section>

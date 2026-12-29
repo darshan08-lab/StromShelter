@@ -25,6 +25,7 @@
         sprint: ['ShiftLeft', 'ShiftRight'],
         interact: ['KeyE', 'Space'],
         lantern: ['KeyF'],
+        build: ['KeyB'],
         inventory: ['KeyI'],
         pause: ['Escape', 'KeyP'],
         mute: ['KeyM'],

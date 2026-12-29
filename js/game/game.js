@@ -27,6 +27,34 @@
       this.resources = [];
       this.popups = [];
       this.elapsedTime = 0;
+
+      // Constructible shelter components
+      this.buildComponents = [
+        {
+          id: 'walls',
+          name: 'Reinforced Walls',
+          benefit: '+15% integrity & blocks heavy rain gusts.',
+          cost: { wood: 2, stone: 1 },
+          integrityBonus: 15,
+          built: false,
+        },
+        {
+          id: 'roof',
+          name: 'Storm Roof',
+          benefit: '+20% integrity & seals warmth overhead.',
+          cost: { wood: 2, leaves: 2 },
+          integrityBonus: 20,
+          built: false,
+        },
+        {
+          id: 'supports',
+          name: 'Support Structures',
+          benefit: '+25% integrity against gale-force winds.',
+          cost: { wood: 1, stone: 2 },
+          integrityBonus: 25,
+          built: false,
+        },
+      ];
       this.debugVisible = false;
       this._toastTimer = 0;
       this._hudSyncTimer = 0;
@@ -435,6 +463,9 @@
       this.elapsedTime = 0;
       this.popups = [];
       this.particles.clear();
+      this.buildComponents.forEach((c) => {
+        c.built = false;
+      });
       this.weather.reset();
       this.weather.intensity = lvl.baseIntensity;
       this.shelter.reset();
@@ -442,6 +473,123 @@
       this.player.reset();
       this._spawnCrates();
       this.camera.focusImmediate(this.player.x, this.renderer.viewportWidth);
+    }
+
+    _getTotalMaterial(type) {
+      if (type === 'supplies') return (this.player.supplies || 0) + (this.player.storage.supplies || 0);
+      return (this.player.inventory[type] || 0) + (this.player.storage[type] || 0);
+    }
+
+    _consumeMaterial(type, amount) {
+      let remaining = amount;
+      if (type === 'supplies') {
+        const fromBag = Math.min(this.player.supplies, remaining);
+        this.player.supplies -= fromBag;
+        remaining -= fromBag;
+        if (remaining > 0) this.player.storage.supplies = Math.max(0, this.player.storage.supplies - remaining);
+      } else {
+        const fromBag = Math.min(this.player.inventory[type] || 0, remaining);
+        this.player.inventory[type] = (this.player.inventory[type] || 0) - fromBag;
+        remaining -= fromBag;
+        if (remaining > 0) this.player.storage[type] = Math.max(0, (this.player.storage[type] || 0) - remaining);
+      }
+    }
+
+    _canAfford(cost) {
+      return Object.entries(cost).every(([type, qty]) => this._getTotalMaterial(type) >= qty);
+    }
+
+    constructComponent(id) {
+      const comp = this.buildComponents.find((c) => c.id === id);
+      if (!comp || comp.built) return;
+      if (!this._canAfford(comp.cost)) {
+        this.showToast('Insufficient materials to construct this component.');
+        return;
+      }
+
+      Object.entries(comp.cost).forEach(([type, qty]) => this._consumeMaterial(type, qty));
+      comp.built = true;
+      this.shelter.repair(comp.integrityBonus);
+      this.audio.playDoor(true);
+      this.particles.emitBurst(this.shelter.x, ns.Config.WORLD.groundY - 75, 22, '#6ad99b');
+      this._spawnPopup(this.shelter.x, ns.Config.WORLD.groundY - 110, `${comp.name} Built!`, '#6ad99b');
+      this.showToast(`Constructed ${comp.name} (+${comp.integrityBonus}% integrity)`);
+      this._renderBuildPanel();
+      this._renderInventoryPanel();
+      this._syncHUD();
+    }
+
+    toggleBuild() {
+      if (!this.ui.overlayBuild) return;
+      const isOpen = !this.ui.overlayBuild.classList.contains('hidden');
+      if (isOpen) {
+        this.audio.playClick();
+        this.ui.overlayBuild.classList.add('hidden');
+      } else if (this.state.is(ns.Config.STATES.PLAYING) || this.state.is(ns.Config.STATES.PAUSED)) {
+        this.audio.unlock();
+        this.audio.playClick();
+        if (this.ui.overlayInventory) this.ui.overlayInventory.classList.add('hidden');
+        this._renderBuildPanel();
+        this.ui.overlayBuild.classList.remove('hidden');
+      }
+    }
+
+    _renderBuildPanel() {
+      const grid = this.ui.buildGrid;
+      if (!grid) return;
+
+      const builtCount = this.buildComponents.filter((c) => c.built).length;
+      const total = this.buildComponents.length;
+      const pct = Math.round((builtCount / total) * 100);
+
+      if (this.ui.buildProgressText) {
+        this.ui.buildProgressText.textContent = `${builtCount} / ${total} Components (${pct}%)`;
+      }
+      if (this.ui.buildProgressBar) {
+        this.ui.buildProgressBar.style.width = `${pct}%`;
+      }
+
+      const labels = { wood: 'Wood', stone: 'Stone', leaves: 'Leaves', supplies: 'Supplies' };
+      grid.innerHTML = '';
+
+      this.buildComponents.forEach((comp) => {
+        const affordable = this._canAfford(comp.cost);
+        const card = document.createElement('div');
+        card.className = `build-card${comp.built ? ' built' : ''}`;
+        card.setAttribute('role', 'listitem');
+
+        const costHtml = Object.entries(comp.cost)
+          .map(([type, qty]) => {
+            const have = this._getTotalMaterial(type);
+            const missing = !comp.built && have < qty;
+            return `<span class="cost-pill${missing ? ' missing' : ''}">${qty} ${labels[type] || type} (${have})</span>`;
+          })
+          .join('');
+
+        card.innerHTML = `
+          <div>
+            <div class="build-title">${comp.name}</div>
+            <p class="build-benefit">${comp.benefit}</p>
+          </div>
+          <div class="build-cost">${costHtml}</div>
+        `;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        if (comp.built) {
+          btn.className = 'btn btn-secondary btn-build-action';
+          btn.textContent = 'Built ✓';
+          btn.disabled = true;
+        } else {
+          btn.className = 'btn btn-primary btn-build-action';
+          btn.textContent = affordable ? 'Construct' : 'Insufficient Materials';
+          btn.disabled = !affordable;
+          btn.addEventListener('click', () => this.constructComponent(comp.id));
+        }
+
+        card.appendChild(btn);
+        grid.appendChild(card);
+      });
     }
 
     toggleInventory() {
@@ -511,6 +659,8 @@
       };
 
       on(this.ui.btnPlay, 'click', () => this.startGame());
+      on(this.ui.btnBuild, 'click', () => this.toggleBuild());
+      on(this.ui.btnBuildClose, 'click', () => this.toggleBuild());
       on(this.ui.btnInventory, 'click', () => this.toggleInventory());
       on(this.ui.btnInvClose, 'click', () => this.toggleInventory());
       on(this.ui.btnInvDeposit, 'click', () => {
@@ -736,6 +886,7 @@
       // Global shortcuts
       if (this.input.wasPressed('mute')) this.toggleMute();
       if (this.input.wasPressed('debug')) this.toggleDebug();
+      if (this.input.wasPressed('build')) this.toggleBuild();
       if (this.input.wasPressed('inventory')) this.toggleInventory();
       if (this.input.wasPressed('pause')) {
         if (this.state.is(S.PLAYING) || this.state.is(S.PAUSED)) {
@@ -915,6 +1066,10 @@
       if (this.ui.valStone) this.ui.valStone.textContent = String((this.player.inventory.stone || 0) + (this.player.storage.stone || 0));
       if (this.ui.valLeaves) this.ui.valLeaves.textContent = String((this.player.inventory.leaves || 0) + (this.player.storage.leaves || 0));
       if (this.ui.valSupplies) this.ui.valSupplies.textContent = String((this.player.supplies || 0) + (this.player.storage.supplies || 0));
+      if (this.ui.buildBtnLabel) {
+        const built = this.buildComponents.filter((c) => c.built).length;
+        this.ui.buildBtnLabel.textContent = `Build ${built}/${this.buildComponents.length}`;
+      }
       if (this.ui.invBtnLabel) {
         const used = this.player.getBackpackCount();
         const max = this.player.inventoryCapacity;
